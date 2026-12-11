@@ -1,0 +1,10 @@
+.git
+.idea
+.vscode
+.env
+.env.*
+!.env.example
+target
+*.log
+.DS_Store
+.github/modernize

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ca" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Registre</title>
+    <link rel="stylesheet" th:href="@{/css/auth.css}" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Salta al contingut</a>
+    <main class="auth-card" id="main-content">
+      <p class="auth-brand">DRAWINGS</p>
+      <h1>Crear un usuari</h1>
+      <p class="auth-intro">Registra't per desar i compartir els teus dibuixos.</p>
+
+      <form th:action="@{/register}" method="post" th:object="${registerForm}">
+        <div class="auth-field">
+          <label for="name">Nom</label>
+          <input type="text" th:field="*{name}" autocomplete="name" required
+                 th:attr="aria-invalid=${#fields.hasErrors('name')},aria-describedby=${#fields.hasErrors('name') ? 'name-error' : null}" />
+          <span
+            th:if="${#fields.hasErrors('name')}"
+            th:errors="*{name}"
+            id="name-error"
+            class="auth-error"
+            role="alert"
+          ></span>
+        </div>
+
+        <div class="auth-field">
+          <label for="username">Usuari</label>
+          <input type="text" th:field="*{username}" autocomplete="username" required
+                 th:attr="aria-invalid=${#fields.hasErrors('username')},aria-describedby=${#fields.hasErrors('username') ? 'username-error' : null}" />
+          <span
+            th:if="${#fields.hasErrors('username')}"
+            th:errors="*{username}"
+            id="username-error"
+            class="auth-error"
+            role="alert"
+          ></span>
+        </div>
+
+        <div class="auth-field">
+          <label for="password">Contrasenya</label>
+          <input
+            type="password"
+            th:field="*{password}"
+            autocomplete="new-password"
+            required
+            th:attr="aria-invalid=${#fields.hasErrors('password')},aria-describedby=${#fields.hasErrors('password') ? 'password-error' : null}"
+          />
+          <span
+            th:if="${#fields.hasErrors('password')}"
+            th:errors="*{password}"
+            id="password-error"
+            class="auth-error"
+            role="alert"
+          ></span>
+        </div>
+
+        <button type="submit">Registrar-se</button>
+      </form>
+
+      <p th:if="${message}" th:text="${message}" class="auth-error" role="alert"></p>
+      <p class="auth-footer">Ja tens usuari? <a th:href="@{/login}">Inicia sessió</a></p>
+    </main>
+  </body>
+</html>
