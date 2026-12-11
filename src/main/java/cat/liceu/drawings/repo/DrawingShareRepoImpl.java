@@ -64,7 +64,7 @@ public class DrawingShareRepoImpl implements DrawingShareRepo {
     public int shareWithUser(String id, String ownerUsername, String username, String permission) {
         if (id == null || ownerUsername == null || username == null) return 0;
         if (!"READ".equals(permission) && !"WRITE".equals(permission)) {
-            throw new IllegalArgumentException("El permís ha de ser READ o WRITE");
+            throw new IllegalArgumentException("Permission must be READ or WRITE.");
         }
         return jdbcTemplate.update(
                 """

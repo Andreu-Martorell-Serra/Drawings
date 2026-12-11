@@ -1,47 +1,47 @@
-function esCampEditable(target) {
+function isEditableField(target) {
   if (!target) return false;
   return ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable === true;
 }
 
-function esControlInteractiu(target) {
+function isInteractiveControl(target) {
   return Boolean(target && ["BUTTON", "A", "SUMMARY"].includes(target.tagName));
 }
 
-function obtenirDialogAjuda() {
+function getHelpDialog() {
   return document.getElementById("helpDialog");
 }
 
-function obrirAjuda() {
-  const dialog = obtenirDialogAjuda();
+function openHelp() {
+  const dialog = getHelpDialog();
   if (!dialog || dialog.open) return;
   dialog.showModal ? dialog.showModal() : dialog.setAttribute("open", "");
 }
 
-function tancarAjuda() {
-  const dialog = obtenirDialogAjuda();
+function closeHelp() {
+  const dialog = getHelpDialog();
   if (!dialog) return;
   dialog.close && dialog.open ? dialog.close() : dialog.removeAttribute("open");
 }
 
-function alternarAjuda() {
-  const dialog = obtenirDialogAjuda();
-  if (dialog) dialog.open ? tancarAjuda() : obrirAjuda();
+function toggleHelp() {
+  const dialog = getHelpDialog();
+  if (dialog) dialog.open ? closeHelp() : openHelp();
 }
 
-function desplacarSeleccio(dx, dy) {
+function moveSelection(dx, dy) {
   if (selectedFigures.length === 0) return;
 
-  guardarPasUndo();
-  selectedFigures.forEach((fig) => aplicarDesplacament(fig, dx, dy));
+  saveUndoStep();
+  selectedFigures.forEach((fig) => applyDisplacement(fig, dx, dy));
   redraw();
   renderFigureList();
   saveDrawing();
 }
 
-function gestionarEscape() {
-  tancarAjuda();
+function handleEscape() {
+  closeHelp();
   if (toolMode === "eyedropper" || toolMode === "pan") {
-    seleccionarEina("SELECT", "btnSelect");
+    selectTool("SELECT", "btnSelect");
   }
   if (isSelecting) {
     isSelecting = false;
@@ -52,74 +52,74 @@ function gestionarEscape() {
   }
 }
 
-function gestionarDreceresControl(event) {
-  const accions = {
-    c: copiarSeleccio,
-    x: retallarSeleccio,
-    v: enganxarFigures,
-    d: duplicarSeleccio,
+function handleControlShortcuts(event) {
+  const actions = {
+    c: copySelection,
+    x: cutSelection,
+    v: pasteFigures,
+    d: duplicateSelection,
     a: () => setSelectedFigures(figures.slice()),
     z: () => (event.shiftKey ? redoDrawing() : undoDrawing()),
     y: redoDrawing,
   };
 
-  const accio = accions[event.key.toLowerCase()];
-  if (!accio) return;
+  const action = actions[event.key.toLowerCase()];
+  if (!action) return;
   event.preventDefault();
-  accio();
+  action();
 }
 
-function gestionarTeclesFletxa(event) {
+function handleArrowKeys(event) {
   if (!selectedFigures.length) return;
 
-  const direccions = {
+  const directions = {
     ArrowLeft: [-1, 0],
     ArrowRight: [1, 0],
     ArrowUp: [0, -1],
     ArrowDown: [0, 1],
   };
-  const direccio = direccions[event.key];
-  if (!direccio) return;
+  const direction = directions[event.key];
+  if (!direction) return;
 
   event.preventDefault();
-  const pas = event.shiftKey ? 10 : 1;
-  desplacarSeleccio(direccio[0] * pas, direccio[1] * pas);
+  const step = event.shiftKey ? 10 : 1;
+  moveSelection(direction[0] * step, direction[1] * step);
 }
 
 function handleEditorKeyDown(event) {
   if (event.key === "Escape") {
-    gestionarEscape();
+    handleEscape();
     return;
   }
 
-  if (esCampEditable(event.target)) return;
+  if (isEditableField(event.target)) return;
 
   if (event.key === "?" || (event.key === "/" && event.shiftKey)) {
     event.preventDefault();
-    alternarAjuda();
+    toggleHelp();
     return;
   }
 
-  if (!form || obtenirDialogAjuda()?.open) return;
+  if (!form || getHelpDialog()?.open) return;
 
-  if (event.code === "Space" && !esControlInteractiu(event.target)) {
+  if (event.code === "Space" && !isInteractiveControl(event.target)) {
     isSpaceDown = true;
     event.preventDefault();
     return;
   }
 
   if (event.ctrlKey || event.metaKey) {
-    gestionarDreceresControl(event);
+    handleControlShortcuts(event);
     return;
   }
 
   if ((event.key === "Delete" || event.key === "Backspace") && selectedFigures.length > 0) {
     event.preventDefault();
-    eliminarSeleccionades();
+    deleteSelectedFigures();
     return;
   }
 
-  gestionarTeclesFletxa(event);
+  handleArrowKeys(event);
 }
 
 function handleEditorKeyUp(event) {
@@ -130,11 +130,11 @@ function bindKeyboardShortcuts() {
   document.addEventListener("keydown", handleEditorKeyDown);
   document.addEventListener("keyup", handleEditorKeyUp);
 
-  document.getElementById("btnHelp")?.addEventListener("click", alternarAjuda);
-  document.getElementById("btnCloseHelp")?.addEventListener("click", tancarAjuda);
+  document.getElementById("btnHelp")?.addEventListener("click", toggleHelp);
+  document.getElementById("btnCloseHelp")?.addEventListener("click", closeHelp);
 
-  const dialog = obtenirDialogAjuda();
+  const dialog = getHelpDialog();
   dialog?.addEventListener("click", (event) => {
-    if (event.target === dialog) tancarAjuda();
+    if (event.target === dialog) closeHelp();
   });
 }

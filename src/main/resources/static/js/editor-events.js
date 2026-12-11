@@ -5,8 +5,8 @@ function hasMultiSelectModifier(event) {
 function findClickedFigure(pos) {
   for (let i = figures.length - 1; i >= 0; i--) {
     const fig = figures[i];
-    if (esFiguraDeTraç(fig)) {
-      if (figuraTePunts(fig, pos)) return fig;
+    if (isStrokeFigure(fig)) {
+      if (figureHasPoint(fig, pos)) return fig;
     } else if (Math.hypot(pos.x - fig.x, pos.y - fig.y) <= (fig.size || 50) / 2) {
       return fig;
     }
@@ -16,9 +16,9 @@ function findClickedFigure(pos) {
 
 function startFreehandFigure(pos) {
   isDrawing = true;
-  afegirColorRecent(inputColor.value);
+  addRecentColor(inputColor.value);
   currentFreehandFigure = {
-    name: "Traç " + (figures.length + 1),
+    name: "Stroke " + (figures.length + 1),
     type: "FREEHAND",
     color: inputColor.value,
     points: [pos],
@@ -29,9 +29,9 @@ function startFreehandFigure(pos) {
 
 function addPoint(pos) {
   if (!currentPointsFigure) {
-    afegirColorRecent(inputColor.value);
+    addRecentColor(inputColor.value);
     currentPointsFigure = {
-      name: "Punts " + (figures.length + 1),
+      name: "Points " + (figures.length + 1),
       type: "POINTS",
       color: inputColor.value,
       points: [],
@@ -45,9 +45,9 @@ function addPoint(pos) {
 }
 
 function addShape(pos) {
-  afegirColorRecent(inputColor.value);
+  addRecentColor(inputColor.value);
   figures.push({
-    name: currentType + " " + (figures.length + 1),
+    name: `${currentType.charAt(0)}${currentType.slice(1).toLowerCase()} ${figures.length + 1}`,
     type: currentType,
     color: inputColor.value,
     x: pos.x,
@@ -68,7 +68,7 @@ function addFigureAt(pos) {
 function findResizeHandle(pos) {
   if (toolMode !== "select" || !form || selectedFigures.length === 0) return null;
 
-  const bounds = obtenirLimitsSeleccio();
+  const bounds = getSelectionBounds();
   if (!bounds) return null;
 
   const scale = canvas.getBoundingClientRect().width / canvas.width || 1;
@@ -96,7 +96,7 @@ function resizeSelectedFigures(pos) {
 
   resizeState.figures.forEach((fig, index) => {
     const original = resizeState.originals[index];
-    if (esFiguraDeTraç(original)) {
+    if (isStrokeFigure(original)) {
       fig.points = (original.points || []).map((point) => ({
         x: Math.round(resizeState.anchorX + (point.x - resizeState.anchorX) * factor),
         y: Math.round(resizeState.anchorY + (point.y - resizeState.anchorY) * factor),
@@ -118,12 +118,12 @@ function beginResize(handle, pos) {
 
   resizeState = {
     figures: selectedFigures.slice(),
-    originals: clonarFigures(selectedFigures),
+    originals: cloneFigures(selectedFigures),
     anchorX: handle.anchorX,
     anchorY: handle.anchorY,
     startDistance,
   };
-  iniciarEdicio();
+  startEditing();
   return true;
 }
 
@@ -150,12 +150,12 @@ function handleCanvasMouseDown(event) {
   if (!pos) return;
 
   if (toolMode === "eyedropper") {
-    const color = agafarColorDeCanvas(pos);
+    const color = pickCanvasColor(pos);
     if (color) {
       inputColor.value = color;
-      afegirColorRecent(color);
+      addRecentColor(color);
     }
-    seleccionarEina("SELECT", "btnSelect");
+    selectTool("SELECT", "btnSelect");
     return;
   }
 
@@ -178,7 +178,7 @@ function handleCanvasMouseDown(event) {
 
     isDragging = true;
     lastDragPos = pos;
-    iniciarEdicio();
+    startEditing();
     inputColor.value = clicked.color;
     inputSize.value = clicked.size || 50;
     redraw();
@@ -188,7 +188,7 @@ function handleCanvasMouseDown(event) {
 
   if (toolMode === "draw") {
     if (!hasMultiSelectModifier(event)) clearSelection();
-    guardarPasUndo();
+    saveUndoStep();
     addFigureAt(pos);
     return;
   }
@@ -197,7 +197,7 @@ function handleCanvasMouseDown(event) {
   selectionBase = hasMultiSelectModifier(event) ? selectedFigures.slice() : [];
   isSelecting = true;
   selectionStart = pos;
-  selectionRect = normalitzarRect(pos, pos);
+  selectionRect = normalizeRect(pos, pos);
   redraw();
 }
 
@@ -206,7 +206,7 @@ function moveSelectedFigures(pos) {
   const dy = pos.y - lastDragPos.y;
   if (dx === 0 && dy === 0) return;
 
-  selectedFigures.forEach((fig) => aplicarDesplacament(fig, dx, dy));
+  selectedFigures.forEach((fig) => applyDisplacement(fig, dx, dy));
   lastDragPos = pos;
   redraw();
 }
@@ -219,7 +219,7 @@ function finishSelection() {
   }
 
   const combined = selectionBase.slice();
-  figures.filter((fig) => figuraIntersecaRect(fig, selectionRect)).forEach((fig) => {
+  figures.filter((fig) => figureIntersectsRect(fig, selectionRect)).forEach((fig) => {
     if (!combined.includes(fig)) combined.push(fig);
   });
   setSelectedFigures(combined);
@@ -258,7 +258,7 @@ function handleCanvasMouseMove(event) {
   } else if (isDragging) {
     moveSelectedFigures(pos);
   } else if (isSelecting && selectionStart) {
-    selectionRect = normalitzarRect(selectionStart, pos);
+    selectionRect = normalizeRect(selectionStart, pos);
     redraw();
   } else if (isDrawing && currentFreehandFigure) {
     currentFreehandFigure.points.push(pos);
@@ -275,10 +275,10 @@ function handleCanvasMouseUp() {
   if (isPanning) {
     canvas.classList.remove("panning");
   } else if (resizeState) {
-    acabarEdicio();
+    finishEditing();
     renderFigureList();
   } else if (isDragging) {
-    acabarEdicio();
+    finishEditing();
   } else if (isSelecting) {
     finishSelection();
     selectionRect = null;
@@ -295,7 +295,7 @@ function bindClick(id, handler) {
 }
 
 function bindToolButtons() {
-  const eines = [
+  const tools = [
     ["btnSelect", "SELECT"],
     ["btnEyedropper", "EYEDROPPER"],
     ["btnPan", "PAN"],
@@ -307,51 +307,51 @@ function bindToolButtons() {
     ["btnAddPoints", "POINTS"],
   ];
 
-  eines.forEach(([id, tipus]) => {
-    bindClick(id, () => seleccionarEina(tipus, id));
+  tools.forEach(([id, type]) => {
+    bindClick(id, () => selectTool(type, id));
   });
 }
 
 function bindFileButtons() {
-  bindClick("btnExportSvg", exportarSVG);
-  bindClick("btnExportJson", exportarJSON);
+  bindClick("btnExportSvg", exportSVG);
+  bindClick("btnExportJson", exportJSON);
 
   const importInput = document.getElementById("importJsonFile");
   bindClick("btnImportJson", () => importInput.click());
   importInput.addEventListener("change", () => {
     const file = importInput.files?.[0];
-    if (file) importarJSON(file);
+    if (file) importJSON(file);
     importInput.value = "";
   });
 }
 
 function bindDimensionInput(input, prop) {
-  input.addEventListener("focus", iniciarEdicio);
+  input.addEventListener("focus", startEditing);
   input.addEventListener("input", () => {
-    const valor = Number(input.value);
-    if (Number.isInteger(valor) && valor > 0) {
-      canvas[prop] = valor;
+    const value = Number(input.value);
+    if (Number.isInteger(value) && value > 0) {
+      canvas[prop] = value;
       resizeCanvasDisplay();
       redraw();
     }
   });
-  input.addEventListener("change", acabarEdicio);
+  input.addEventListener("change", finishEditing);
 }
 
 function bindAppearanceInputs() {
-  inputColor.addEventListener("focus", iniciarEdicio);
+  inputColor.addEventListener("focus", startEditing);
   inputColor.addEventListener("input", () => {
     if (selectedFigures.length === 0) return;
     selectedFigures.forEach((fig) => (fig.color = inputColor.value));
     redraw();
   });
   inputColor.addEventListener("change", () => {
-    acabarEdicio();
-    afegirColorRecent(inputColor.value);
+    finishEditing();
+    addRecentColor(inputColor.value);
     renderFigureList();
   });
 
-  inputSize.addEventListener("focus", iniciarEdicio);
+  inputSize.addEventListener("focus", startEditing);
   inputSize.addEventListener("input", () => {
     if (selectedFigures.length === 0) return;
     selectedFigures.forEach((fig) => {
@@ -360,20 +360,20 @@ function bindAppearanceInputs() {
     redraw();
   });
   inputSize.addEventListener("change", () => {
-    acabarEdicio();
+    finishEditing();
     renderFigureList();
   });
 }
 
 function bindDeleteButtons() {
   bindClick("btnDeleteSelected", () => {
-    if (selectedFigures.length > 0) eliminarSeleccionades();
+    if (selectedFigures.length > 0) deleteSelectedFigures();
   });
 
   bindClick("btnDeleteAll", () => {
     if (figures.length === 0) return;
-    if (!window.confirm("Vols esborrar totes les figures? Aquesta acció es pot desfer amb Ctrl+Z.")) return;
-    guardarPasUndo();
+    if (!window.confirm("Clear all figures? This action can be undone with Ctrl+Z.")) return;
+    saveUndoStep();
     figures = [];
     selectedFigures = [];
     currentPointsFigure = null;
@@ -389,15 +389,15 @@ function bindFormEvents() {
     saveDrawing();
   });
 
-  form.inputName.addEventListener("focus", iniciarEdicio);
-  form.inputName.addEventListener("change", acabarEdicio);
+  form.inputName.addEventListener("focus", startEditing);
+  form.inputName.addEventListener("change", finishEditing);
 
   bindClick("btnUndo", undoDrawing);
   bindClick("btnRedo", redoDrawing);
-  bindClick("btnCopy", copiarSeleccio);
-  bindClick("btnCut", retallarSeleccio);
-  bindClick("btnPaste", enganxarFigures);
-  bindClick("btnDuplicate", duplicarSeleccio);
+  bindClick("btnCopy", copySelection);
+  bindClick("btnCut", cutSelection);
+  bindClick("btnPaste", pasteFigures);
+  bindClick("btnDuplicate", duplicateSelection);
   bindClick("btnZoomIn", () => zoomCentered(1.2));
   bindClick("btnZoomOut", () => zoomCentered(1 / 1.2));
   bindClick("btnZoomReset", resetView);
@@ -428,5 +428,5 @@ function bindEditorEvents() {
   if (!form) return;
   bindFormEvents();
   bindCanvasEvents();
-  seleccionarEina("SELECT", "btnSelect");
+  selectTool("SELECT", "btnSelect");
 }

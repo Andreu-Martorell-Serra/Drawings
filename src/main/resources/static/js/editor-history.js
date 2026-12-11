@@ -1,4 +1,4 @@
-function obtenirEstatActual() {
+function getCurrentState() {
   return JSON.stringify({
     figures,
     width: canvas.width,
@@ -7,34 +7,34 @@ function obtenirEstatActual() {
   });
 }
 
-function registrarPas(estatJson) {
-  undoStack.push(estatJson);
+function recordStep(stateJson) {
+  undoStack.push(stateJson);
   redoStack.length = 0;
 }
 
-function guardarPasUndo() {
-  estatAbansEditar = null;
-  registrarPas(obtenirEstatActual());
+function saveUndoStep() {
+  stateBeforeEdit = null;
+  recordStep(getCurrentState());
 }
 
-function iniciarEdicio() {
-  estatAbansEditar = obtenirEstatActual();
+function startEditing() {
+  stateBeforeEdit = getCurrentState();
 }
 
-function acabarEdicio() {
-  if (estatAbansEditar === null) return;
+function finishEditing() {
+  if (stateBeforeEdit === null) return;
 
-  const estatAnterior = estatAbansEditar;
-  const estatActual = obtenirEstatActual();
-  estatAbansEditar = estatActual;
+  const previousState = stateBeforeEdit;
+  const currentState = getCurrentState();
+  stateBeforeEdit = currentState;
 
-  if (estatAnterior !== estatActual) {
-    registrarPas(estatAnterior);
+  if (previousState !== currentState) {
+    recordStep(previousState);
     saveDrawing();
   }
 }
 
-function reiniciarEstatInteraccio() {
+function resetInteractionState() {
   selectedFigures = [];
   currentPointsFigure = null;
   currentFreehandFigure = null;
@@ -44,36 +44,36 @@ function reiniciarEstatInteraccio() {
   selectionStart = null;
   selectionRect = null;
   selectionBase = [];
-  estatAbansEditar = null;
+  stateBeforeEdit = null;
 }
 
-function aplicarEstat(estatJson) {
-  const estat = JSON.parse(estatJson);
-  figures = estat.figures;
-  canvas.width = estat.width;
-  canvas.height = estat.height;
+function applyState(stateJson) {
+  const state = JSON.parse(stateJson);
+  figures = state.figures;
+  canvas.width = state.width;
+  canvas.height = state.height;
   resizeCanvasDisplay();
 
-  if (form?.inputName) form.inputName.value = estat.name;
-  if (inputCanvasWidth) inputCanvasWidth.value = estat.width;
-  if (inputCanvasHeight) inputCanvasHeight.value = estat.height;
+  if (form?.inputName) form.inputName.value = state.name;
+  if (inputCanvasWidth) inputCanvasWidth.value = state.width;
+  if (inputCanvasHeight) inputCanvasHeight.value = state.height;
 
-  reiniciarEstatInteraccio();
+  resetInteractionState();
   redraw();
   renderFigureList();
   saveDrawing();
 }
 
-function moureHistorial(origen, desti) {
-  if (origen.length === 0) return;
-  desti.push(obtenirEstatActual());
-  aplicarEstat(origen.pop());
+function moveHistory(source, destination) {
+  if (source.length === 0) return;
+  destination.push(getCurrentState());
+  applyState(source.pop());
 }
 
 function undoDrawing() {
-  moureHistorial(undoStack, redoStack);
+  moveHistory(undoStack, redoStack);
 }
 
 function redoDrawing() {
-  moureHistorial(redoStack, undoStack);
+  moveHistory(redoStack, undoStack);
 }

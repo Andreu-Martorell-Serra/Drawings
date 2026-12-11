@@ -1,43 +1,43 @@
 <!doctype html>
-<html lang="ca" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Paperera</title>
+    <title>Trash</title>
     <link rel="stylesheet" th:href="@{/css/style.css}" />
   </head>
   <body class="history-page">
-    <a class="skip-link" href="#main-content">Salta al contingut</a>
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <header>
-      <h1>Paperera</h1>
+      <h1>Trash</h1>
       <p>
-        Usuari: <strong th:text="${username}"></strong> |
-        <a class="button" th:href="@{/drawings/history}">Historial</a> |
-        <a class="button" th:href="@{/drawings/editor}">Nou dibuix</a> |
-        <a th:href="@{/logout}">Tancar sessió</a>
+        User: <strong th:text="${username}"></strong> |
+        <a class="button" th:href="@{/drawings/history}">History</a> |
+        <a class="button" th:href="@{/drawings/editor}">New drawing</a> |
+        <a th:href="@{/logout}">Log out</a>
       </p>
     </header>
 
     <main class="history-panel" id="main-content">
-      <h2>Dibuixos eliminats</h2>
-      <p th:if="${#lists.isEmpty(trashDrawings)}">La paperera és buida.</p>
+      <h2>Deleted drawings</h2>
+      <p th:if="${#lists.isEmpty(trashDrawings)}">The trash is empty.</p>
       <ul class="drawing-list">
         <li th:each="drawing : ${trashDrawings}">
           <strong th:text="${drawing.name}"></strong>
           <span>Figures: <strong th:text="${#lists.size(drawing.figures)}"></strong></span>
-          <span>Creat: <span th:text="${drawing.createdAt}"></span></span>
-          <span>Modificat: <span th:text="${drawing.updatedAt}"></span></span>
+          <span>Created: <span th:text="${drawing.createdAt}"></span></span>
+          <span>Updated: <span th:text="${drawing.updatedAt}"></span></span>
           <form th:action="@{/drawings/restore}" method="post">
             <input type="hidden" name="id" th:value="${drawing.id}" />
-            <button type="submit">Restaurar</button>
+            <button type="submit">Restore</button>
           </form>
           <form
             th:action="@{/drawings/delete-permanently}"
             method="post"
-            onsubmit="return confirm('Vols eliminar definitivament aquest dibuix? Aquesta acció no es pot desfer.')"
+            onsubmit="return confirm('Permanently delete this drawing? This action cannot be undone.')"
           >
             <input type="hidden" name="id" th:value="${drawing.id}" />
-            <button type="submit">Eliminar definitivament</button>
+            <button type="submit">Delete permanently</button>
           </form>
         </li>
       </ul>

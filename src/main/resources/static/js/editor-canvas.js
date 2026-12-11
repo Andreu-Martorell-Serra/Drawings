@@ -80,36 +80,36 @@ function getStyleNumber(style, property) {
   return parseFloat(style[property]);
 }
 
-function figuraTePunts(fig, pos) {
-  const punts = fig.points;
-  if (!punts || punts.length === 0) return false;
+function figureHasPoint(fig, pos) {
+  const points = fig.points;
+  if (!points || points.length === 0) return false;
 
-  for (let i = 0; i < punts.length; i++) {
-    const p = punts[i];
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i];
     if (Math.hypot(pos.x - p.x, pos.y - p.y) <= 8) return true;
     if (i === 0) continue;
 
-    const ant = punts[i - 1];
-    const dx = p.x - ant.x;
-    const dy = p.y - ant.y;
+    const previousPoint = points[i - 1];
+    const dx = p.x - previousPoint.x;
+    const dy = p.y - previousPoint.y;
     const lenSq = dx * dx + dy * dy;
-    const t = lenSq === 0 ? 0 : Math.max(0, Math.min(1, ((pos.x - ant.x) * dx + (pos.y - ant.y) * dy) / lenSq));
-    if (Math.hypot(pos.x - ant.x - t * dx, pos.y - ant.y - t * dy) <= 8) return true;
+    const t = lenSq === 0 ? 0 : Math.max(0, Math.min(1, ((pos.x - previousPoint.x) * dx + (pos.y - previousPoint.y) * dy) / lenSq));
+    if (Math.hypot(pos.x - previousPoint.x - t * dx, pos.y - previousPoint.y - t * dy) <= 8) return true;
   }
   return false;
 }
 
-function esFiguraDeTraç(fig) {
+function isStrokeFigure(fig) {
   return fig.type === "FREEHAND" || fig.type === "POINTS";
 }
 
-function obtenirLimitsFigura(fig) {
-  if (esFiguraDeTraç(fig)) {
-    const punts = fig.points || [];
-    if (punts.length === 0) return { minX: 0, maxX: 0, minY: 0, maxY: 0 };
+function getFigureBounds(fig) {
+  if (isStrokeFigure(fig)) {
+    const points = fig.points || [];
+    if (points.length === 0) return { minX: 0, maxX: 0, minY: 0, maxY: 0 };
 
-    const xs = punts.map((p) => p.x);
-    const ys = punts.map((p) => p.y);
+    const xs = points.map((p) => p.x);
+    const ys = points.map((p) => p.y);
     return {
       minX: Math.min(...xs),
       maxX: Math.max(...xs),
@@ -127,32 +127,32 @@ function obtenirLimitsFigura(fig) {
   };
 }
 
-function obtenirLimitsSeleccio() {
-  const limits = selectedFigures.map(obtenirLimitsFigura);
-  if (limits.length === 0) return null;
+function getSelectionBounds() {
+  const bounds = selectedFigures.map(getFigureBounds);
+  if (bounds.length === 0) return null;
 
-  return limits.reduce(
+  return bounds.reduce(
     (resultat, actual) => ({
       minX: Math.min(resultat.minX, actual.minX),
       maxX: Math.max(resultat.maxX, actual.maxX),
       minY: Math.min(resultat.minY, actual.minY),
       maxY: Math.max(resultat.maxY, actual.maxY),
     }),
-    { ...limits[0] },
+    { ...bounds[0] },
   );
 }
 
-function figuraIntersecaRect(fig, rect) {
-  const limits = obtenirLimitsFigura(fig);
+function figureIntersectsRect(fig, rect) {
+  const bounds = getFigureBounds(fig);
   return (
-      limits.maxX >= rect.minX &&
-      limits.minX <= rect.maxX &&
-      limits.maxY >= rect.minY &&
-      limits.minY <= rect.maxY
+      bounds.maxX >= rect.minX &&
+      bounds.minX <= rect.maxX &&
+      bounds.maxY >= rect.minY &&
+      bounds.minY <= rect.maxY
   );
 }
 
-function normalitzarRect(a, b) {
+function normalizeRect(a, b) {
   return {
     minX: Math.min(a.x, b.x),
     maxX: Math.max(a.x, b.x),
@@ -218,15 +218,15 @@ function drawFigureShape(targetCtx, fig, lineWidth = 3) {
       targetCtx.fill();
       break;
     default:
-      if (esFiguraDeTraç(fig) && fig.points?.length > 0) drawStrokeFigure(targetCtx, fig);
+      if (isStrokeFigure(fig) && fig.points?.length > 0) drawStrokeFigure(targetCtx, fig);
   }
 }
 
 function drawStrokeFigure(targetCtx, fig) {
   if (fig.type === "POINTS") {
-    for (const punt of fig.points) {
+    for (const point of fig.points) {
       targetCtx.beginPath();
-      targetCtx.arc(punt.x, punt.y, 4, 0, Math.PI * 2);
+      targetCtx.arc(point.x, point.y, 4, 0, Math.PI * 2);
       targetCtx.fill();
     }
   }
@@ -251,12 +251,12 @@ function renderThumbnail(fig, thumbCanvas) {
   thumbCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   thumbCtx.clearRect(0, 0, size, size);
 
-  const limits = obtenirLimitsFigura(fig);
-  const width = Math.max(limits.maxX - limits.minX, 20);
-  const height = Math.max(limits.maxY - limits.minY, 20);
+  const bounds = getFigureBounds(fig);
+  const width = Math.max(bounds.maxX - bounds.minX, 20);
+  const height = Math.max(bounds.maxY - bounds.minY, 20);
   const scale = Math.min((size - 10) / width, (size - 10) / height);
-  const offsetX = (size - width * scale) / 2 - limits.minX * scale;
-  const offsetY = (size - height * scale) / 2 - limits.minY * scale;
+  const offsetX = (size - width * scale) / 2 - bounds.minX * scale;
+  const offsetY = (size - height * scale) / 2 - bounds.minY * scale;
 
   thumbCtx.save();
   thumbCtx.translate(offsetX, offsetY);
@@ -266,8 +266,8 @@ function renderThumbnail(fig, thumbCanvas) {
 }
 
 function drawSelectionBounds() {
-  const limits = obtenirLimitsSeleccio();
-  if (!limits) return;
+  const bounds = getSelectionBounds();
+  if (!bounds) return;
 
   const scale = canvas.getBoundingClientRect().width / canvas.width || 1;
   const radius = 5 / scale;
@@ -276,19 +276,19 @@ function drawSelectionBounds() {
   ctx.lineWidth = 1 / scale;
   ctx.setLineDash([4, 4]);
   ctx.strokeRect(
-    limits.minX,
-    limits.minY,
-    Math.max(limits.maxX - limits.minX, 1),
-    Math.max(limits.maxY - limits.minY, 1),
+    bounds.minX,
+    bounds.minY,
+    Math.max(bounds.maxX - bounds.minX, 1),
+    Math.max(bounds.maxY - bounds.minY, 1),
   );
   ctx.setLineDash([]);
 
   if (form && toolMode === "select") {
     [
-      [limits.minX, limits.minY],
-      [limits.maxX, limits.minY],
-      [limits.maxX, limits.maxY],
-      [limits.minX, limits.maxY],
+      [bounds.minX, bounds.minY],
+      [bounds.maxX, bounds.minY],
+      [bounds.maxX, bounds.maxY],
+      [bounds.minX, bounds.maxY],
     ].forEach(([x, y]) => {
       ctx.beginPath();
       ctx.arc(x, y, radius, 0, Math.PI * 2);

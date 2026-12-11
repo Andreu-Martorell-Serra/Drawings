@@ -5,12 +5,12 @@ import jakarta.validation.constraints.Size;
 
 public class LoginForm {
 
-    @NotBlank(message = "L'usuari és obligatori")
-    @Size(min = 2, max = 10, message = "Ha de ser entre 2 i 10 caràcters")
+    @NotBlank(message = "Username is required.")
+    @Size(min = 2, max = 10, message = "Username must be between 2 and 10 characters.")
     private String username;
 
-    @NotBlank(message = "La contrasenya és obligatòria")
-    @Size(min = 5, max = 20, message = "Ha de ser entre 5 i 20 caràcters")
+    @NotBlank(message = "Password is required.")
+    @Size(min = 5, max = 20, message = "Password must be between 5 and 20 characters.")
     private String password;
 
     public String getUsername() { return username; }

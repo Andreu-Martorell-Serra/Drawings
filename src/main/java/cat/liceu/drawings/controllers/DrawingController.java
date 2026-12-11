@@ -82,7 +82,7 @@ public class DrawingController {
 
         try {
             drawingService.setVisibility(id, username, isPublic);
-            ra.addFlashAttribute("message", "La visibilitat del dibuix s'ha actualitzat.");
+            ra.addFlashAttribute("message", "Drawing visibility updated.");
         } catch (IllegalArgumentException e) {
             ra.addFlashAttribute("error", e.getMessage());
         }
@@ -98,11 +98,11 @@ public class DrawingController {
 
         try {
             drawingService.shareDrawing(id, ownerUsername, username, permission);
-            ra.addFlashAttribute("message", "S'ha actualitzat l'accés al dibuix.");
+            ra.addFlashAttribute("message", "Drawing access updated.");
         } catch (IllegalArgumentException e) {
             ra.addFlashAttribute("error", e.getMessage());
         } catch (DataIntegrityViolationException e) {
-            ra.addFlashAttribute("error", "No s'ha pogut compartir el dibuix amb aquest usuari.");
+            ra.addFlashAttribute("error", "Could not share the drawing with this user.");
         }
         return "redirect:/drawings/history";
     }
@@ -115,7 +115,7 @@ public class DrawingController {
 
         try {
             drawingService.revokeShare(id, ownerUsername, username);
-            ra.addFlashAttribute("message", "S'ha revocat l'accés al dibuix.");
+            ra.addFlashAttribute("message", "Drawing access revoked.");
         } catch (IllegalArgumentException e) {
             ra.addFlashAttribute("error", e.getMessage());
         }
@@ -129,7 +129,7 @@ public class DrawingController {
 
         try {
             drawingService.copyDrawing(id, username);
-            ra.addFlashAttribute("message", "S'ha creat una còpia del dibuix.");
+            ra.addFlashAttribute("message", "Drawing copied.");
         } catch (IllegalArgumentException e) {
             ra.addFlashAttribute("error", e.getMessage());
         }

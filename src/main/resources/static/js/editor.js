@@ -11,16 +11,16 @@ let selectionBase = [];
 let currentFreehandFigure = null;
 let currentPointsFigure = null;
 let lastDragPos = null;
-let estatAbansEditar = null;
+let stateBeforeEdit = null;
 let isPanning = false;
 let panStart = null;
 let isSpaceDown = false;
 let resizeState = null;
 const view = { zoom: 1, panX: 0, panY: 0 };
 
-let clipboardFigures = carregarPortapapers();
+let clipboardFigures = loadClipboard();
 let clipboardOffset = 0;
-let recentColors = carregarColorsRecents();
+let recentColors = loadRecentColors();
 const undoStack = [];
 const redoStack = [];
 let saveInProgress = false;
@@ -35,16 +35,16 @@ const inputCanvasWidth = document.getElementById("inputCanvasWidth");
 const inputCanvasHeight = document.getElementById("inputCanvasHeight");
 const figureList = document.getElementById("figureList");
 
-function carregarPortapapers() {
+function loadClipboard() {
   try {
-    const dades = JSON.parse(localStorage.getItem("drawings.clipboard") || "[]");
-    return Array.isArray(dades) ? dades : [];
+    const data = JSON.parse(localStorage.getItem("drawings.clipboard") || "[]");
+    return Array.isArray(data) ? data : [];
   } catch {
     return [];
   }
 }
 
-function obtenirDadesDibuix() {
+function getDrawingData() {
   const id = form.inputDrawingId.value;
   const isNew = id === "";
   return {
@@ -59,11 +59,11 @@ function obtenirDadesDibuix() {
   };
 }
 
-function finalitzarDesament(data, isNew, saveStatus) {
+function finishSave(data, isNew, saveStatus) {
   addVersionToHistory(data);
   form.inputDrawingId.value = data.id;
   if (!form.inputName.value) form.inputName.value = data.name;
-  saveStatus.textContent = "Desat!";
+  saveStatus.textContent = "Saved!";
 
   if (isNew) window.history.pushState({}, "", "/drawings/editor?id=" + data.id);
 }
@@ -79,8 +79,8 @@ async function saveDrawing() {
   try {
     while (saveRequested) {
       saveRequested = false;
-      const { dto, isNew } = obtenirDadesDibuix();
-      saveStatus.textContent = "Desant...";
+      const { dto, isNew } = getDrawingData();
+      saveStatus.textContent = "Saving...";
 
       let response;
       try {
@@ -90,14 +90,14 @@ async function saveDrawing() {
           body: JSON.stringify(dto),
         });
       } catch (error) {
-        console.error("No s'ha pogut desar el dibuix.", error);
-        saveStatus.textContent = "Error de connexió en desar.";
+        console.error("Could not save the drawing.", error);
+        saveStatus.textContent = "Connection error while saving.";
         saveRequested = false;
         break;
       }
 
       if (!response.ok) {
-        saveStatus.textContent = "Error en desar.";
+        saveStatus.textContent = "Error saving.";
         saveRequested = false;
         break;
       }
@@ -106,20 +106,20 @@ async function saveDrawing() {
       try {
         data = await response.json();
       } catch (error) {
-        console.error("La resposta de desament no és vàlida.", error);
-        saveStatus.textContent = "Resposta del servidor no vàlida.";
+        console.error("The save response is invalid.", error);
+        saveStatus.textContent = "Invalid server response.";
         saveRequested = false;
         break;
       }
 
       if (!data?.id) {
-        console.error("La resposta de desament no inclou l'identificador del dibuix.");
-        saveStatus.textContent = "No s'ha pogut confirmar el desament.";
+        console.error("The save response does not include the drawing ID.");
+        saveStatus.textContent = "Could not confirm save.";
         saveRequested = false;
         break;
       }
 
-      finalitzarDesament(data, isNew, saveStatus);
+      finishSave(data, isNew, saveStatus);
     }
   } finally {
     saveInProgress = false;
@@ -140,7 +140,7 @@ renderFigureList();
 renderRecentColors();
 resizeCanvasDisplay();
 applyViewTransform();
-seleccionarEina("SELECT", "btnSelect");
+selectTool("SELECT", "btnSelect");
 
 if ("ResizeObserver" in window) {
   new ResizeObserver(resizeCanvasDisplay).observe(canvas.parentElement);

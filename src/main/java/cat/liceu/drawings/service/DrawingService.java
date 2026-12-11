@@ -32,10 +32,10 @@ public class DrawingService {
     @Transactional
     public Drawing saveDrawing(String id, String name, String username, List<GeometricFigure> figures,
                                int width, int height) {
-        if (username == null) throw new IllegalArgumentException("Cal iniciar sessió per desar un dibuix");
-        if (width < 1 || height < 1) throw new IllegalArgumentException("Les dimensions del canvas han de ser positives");
+        if (username == null) throw new IllegalArgumentException("You must be logged in to save a drawing.");
+        if (width < 1 || height < 1) throw new IllegalArgumentException("Canvas dimensions must be positive.");
 
-        if (name == null || name.isBlank()) name = "Dibuix: " + (int) (Math.random() * 1000);
+        if (name == null || name.isBlank()) name = "Drawing: " + (int) (Math.random() * 1000);
         if (figures == null) figures = List.of();
 
         if (id == null || id.isEmpty()) {
@@ -55,7 +55,7 @@ public class DrawingService {
 
     private Drawing updateDrawing(String id, String name, String username, List<GeometricFigure> figures,
                                   int width, int height) {
-        Drawing existing = getWritableDrawing(id, username, "No es pot editar aquest dibuix");
+        Drawing existing = getWritableDrawing(id, username, "This drawing cannot be edited.");
         String newId = UUID.randomUUID().toString();
         int nextVersion = drawingRepo.findMaxVersionByParentId(existing.getParentId()) + 1;
 
@@ -104,39 +104,39 @@ public class DrawingService {
 
     @Transactional
     public void deleteDrawing(String id, String username) {
-        Drawing drawing = getWritableDrawing(id, username, "No es pot eliminar aquest dibuix");
+        Drawing drawing = getWritableDrawing(id, username, "This drawing cannot be deleted.");
         drawingRepo.moveToTrashByIdAndUsername(id, drawing.getOwnerUsername());
     }
 
     @Transactional
     public void restoreDrawing(String id, String username) {
-        getOwnedDrawing(id, username, true, "No es pot restaurar aquest dibuix");
+        getOwnedDrawing(id, username, true, "This drawing cannot be restored.");
         drawingRepo.restoreByIdAndUsername(id, username);
     }
 
     @Transactional
     public void deletePermanently(String id, String username) {
-        getOwnedDrawing(id, username, true, "No es pot eliminar definitivament aquest dibuix");
+        getOwnedDrawing(id, username, true, "This drawing cannot be permanently deleted.");
         drawingRepo.deletePermanentlyByIdAndUsername(id, username);
     }
 
     @Transactional
     public void setVisibility(String id, String username, boolean isPublic) {
-        getOwnedDrawing(id, username, false, "Només el propietari pot canviar la visibilitat");
+        getOwnedDrawing(id, username, false, "Only the owner can change visibility.");
         drawingRepo.setVisibility(id, username, isPublic);
     }
 
     @Transactional
     public void shareDrawing(String id, String ownerUsername, String username, String permission) {
-        getOwnedDrawing(id, ownerUsername, false, "Només el propietari pot compartir aquest dibuix");
+        getOwnedDrawing(id, ownerUsername, false, "Only the owner can share this drawing.");
         validateTargetUser(ownerUsername, username);
 
         if (userRepo.findByUsername(username) == null) {
-            throw new IllegalArgumentException("Aquest usuari no existeix.");
+            throw new IllegalArgumentException("This user does not exist.");
         }
 
         if (!"READ".equalsIgnoreCase(permission) && !"WRITE".equalsIgnoreCase(permission)) {
-            throw new IllegalArgumentException("El permís ha de ser READ o WRITE");
+            throw new IllegalArgumentException("Permission must be READ or WRITE.");
         }
 
         drawingShareRepo.shareWithUser(id, ownerUsername, username, permission.toUpperCase());
@@ -144,7 +144,7 @@ public class DrawingService {
 
     @Transactional
     public void revokeShare(String id, String ownerUsername, String username) {
-        getOwnedDrawing(id, ownerUsername, false, "Només el propietari pot revocar l'accés");
+        getOwnedDrawing(id, ownerUsername, false, "Only the owner can revoke access.");
         validateTargetUser(ownerUsername, username);
         drawingShareRepo.revokeShare(id, ownerUsername, username);
     }
@@ -152,10 +152,10 @@ public class DrawingService {
     @Transactional
     public Drawing copyDrawing(String id, String username) {
         Drawing source = getDrawingById(id, username);
-        if (source == null) throw new IllegalArgumentException("No es pot copiar aquest dibuix");
+        if (source == null) throw new IllegalArgumentException("This drawing cannot be copied.");
 
         String copyId = UUID.randomUUID().toString();
-        String copyName = "Copia de \"" + source.getName() + "\"";
+        String copyName = "Copy of \"" + source.getName() + "\"";
         drawingRepo.copyDrawing(id, copyId, username, copyName);
         figureRepo.copyFiguresFromDrawing(id, copyId);
 
@@ -164,10 +164,10 @@ public class DrawingService {
 
     private void validateTargetUser(String ownerUsername, String username) {
         if (username == null || username.isBlank()) {
-            throw new IllegalArgumentException("Indica l'usuari amb qui vols compartir el dibuix.");
+            throw new IllegalArgumentException("Enter the username you want to share this drawing with.");
         }
         if (username.equals(ownerUsername)) {
-            throw new IllegalArgumentException("No pots compartir un dibuix amb tu mateix.");
+            throw new IllegalArgumentException("You cannot share a drawing with yourself.");
         }
     }
 

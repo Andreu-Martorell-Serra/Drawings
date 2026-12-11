@@ -1,39 +1,39 @@
 <!doctype html>
-<html lang="ca" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Editor de Dibuix</title>
+    <title>Drawing Editor</title>
     <link rel="stylesheet" th:href="@{/css/style.css}" />
   </head>
   <body class="editor-page">
-    <a class="skip-link" href="#canvas">Salta al dibuix</a>
+    <a class="skip-link" href="#canvas">Skip to drawing</a>
     <header>
-      <h1>Editor de Dibuix</h1>
+      <h1>Drawing Editor</h1>
       <p>
-        Usuari: <strong th:text="${username}"></strong> |
-        <a class="button" th:href="@{/drawings/history}">Historial</a> |
-        <a class="button" th:href="@{/drawings/bin}">Paperera</a> |
+        User: <strong th:text="${username}"></strong> |
+        <a class="button" th:href="@{/drawings/history}">History</a> |
+        <a class="button" th:href="@{/drawings/bin}">Trash</a> |
         <button
           id="btnHelp"
           type="button"
           class="button"
-          title="Ajuda de dreceres de teclat (?)"
+          title="Keyboard shortcuts help (?)"
         >
-          ❓ Ajuda
+          ❓ Help
         </button>
-        <a th:href="@{/logout}">Tancar sessió</a>
+        <a th:href="@{/logout}">Log out</a>
       </p>
     </header>
 
     <form class="controls" id="drawingForm" th:if="${canEdit}">
       <div class="control-field control-name">
-        <label for="inputName">Nom del dibuix:</label>
+        <label for="inputName">Drawing name:</label>
         <input
           type="text"
           id="inputName"
           name="inputName"
-          placeholder="Nom del dibuix..."
+          placeholder="Drawing name..."
           th:value="${drawing != null ? drawing.name : ''}"
         />
       </div>
@@ -44,7 +44,7 @@
         th:value="${drawing != null ? drawing.id : ''}"
       />
       <div class="control-field control-dimension">
-        <label for="inputCanvasWidth">Amplada:</label>
+        <label for="inputCanvasWidth">Width:</label>
         <input
           type="number"
           id="inputCanvasWidth"
@@ -56,7 +56,7 @@
         />
       </div>
       <div class="control-field control-dimension">
-        <label for="inputCanvasHeight">Alçada:</label>
+        <label for="inputCanvasHeight">Height:</label>
         <input
           type="number"
           id="inputCanvasHeight"
@@ -69,36 +69,36 @@
       </div>
       <div class="control-actions">
         <div class="action-group panel-toggle-actions">
-          <button id="btnToggleTools" class="panel-toggle" type="button" data-panel-label="Eines" aria-controls="toolsPanel" aria-expanded="true" aria-pressed="true">
-            Eines: visibles
+          <button id="btnToggleTools" class="panel-toggle" type="button" data-panel-label="Tools" aria-controls="toolsPanel" aria-expanded="true" aria-pressed="true">
+            Tools: visible
           </button>
           <button id="btnToggleFigures" class="panel-toggle" type="button" data-panel-label="Figures" aria-controls="figuresPanel" aria-expanded="false" aria-pressed="false">
-            Figures: ocultes
+            Figures: hidden
           </button>
           <button id="btnToggleVersions" class="panel-toggle" type="button" data-panel-label="Versions" aria-controls="versionPanel" aria-expanded="false" aria-pressed="false">
-            Versions: ocultes
+            Versions: hidden
           </button>
         </div>
         <span class="panel-toggle-separator" aria-hidden="true">|</span>
         <div class="action-group history-actions">
-          <button id="btnSave" type="submit">💾 Guardar ara</button>
-          <button id="btnUndo" type="button">↩️ Desfer</button>
-          <button id="btnRedo" type="button">↪️ Refer</button>
+          <button id="btnSave" type="submit">💾 Save now</button>
+          <button id="btnUndo" type="button">↩️ Undo</button>
+          <button id="btnRedo" type="button">↪️ Redo</button>
           <span id="saveStatus" role="status" aria-live="polite" aria-atomic="true"></span>
         </div>
         <span class="panel-toggle-separator" aria-hidden="true">|</span>
         <div class="action-group zoom-actions">
-          <button id="btnZoomOut" type="button" title="Allunyar el canvas" aria-label="Allunyar el canvas">
+          <button id="btnZoomOut" type="button" title="Zoom out" aria-label="Zoom out">
             ➖
           </button>
           <span id="zoomLevel" class="zoom-level" aria-live="polite">100%</span>
-          <button id="btnZoomIn" type="button" title="Apropar el canvas" aria-label="Apropar el canvas">
+          <button id="btnZoomIn" type="button" title="Zoom in" aria-label="Zoom in">
             ➕
           </button>
           <button
             id="btnZoomReset"
             type="button"
-            title="Restablir el zoom i la posició"
+            title="Reset zoom and position"
           >
             1:1
           </button>
@@ -111,21 +111,21 @@
 
     <div class="editor-layout">
       <section class="sidebar" id="toolsPanel" th:if="${canEdit}">
-        <h3 class="panel-title">Eines i opcions</h3>
-        <h3>Afegir figura</h3>
+        <h3 class="panel-title">Tools and options</h3>
+        <h3>Add a figure</h3>
         <div class="tool-buttons">
-          <button id="btnSelect" title="Seleccionar i arrossegar figures (rectangle de selecció)">
-            🖱️ Seleccionar
+          <button id="btnSelect" title="Select and drag figures (marquee selection)">
+            🖱️ Select
           </button>
-          <button id="btnPan" title="Desplaçar el canvas (o botó central del ratolí)">
-            ✋ Moure
+          <button id="btnPan" title="Pan the canvas (or use the middle mouse button)">
+            ✋ Pan
           </button>
-          <button id="btnAddCircle">🔵 Cercle</button>
-          <button id="btnAddSquare">🟦 Quadrat</button>
+          <button id="btnAddCircle">🔵 Circle</button>
+          <button id="btnAddSquare">🟦 Square</button>
           <button id="btnAddTriangle">🔺 Triangle</button>
-          <button id="btnAddStar">⭐ Estrella</button>
-          <button id="btnAddFreehand">✏️ Lliure</button>
-          <button id="btnAddPoints">📏 Per punts</button>
+          <button id="btnAddStar">⭐ Star</button>
+          <button id="btnAddFreehand">✏️ Freehand</button>
+          <button id="btnAddPoints">📏 Points</button>
         </div>
         <div class="sidebar-field">
           <label for="inputColor">Color:</label>
@@ -133,19 +133,19 @@
           <div
             id="recentColors"
             class="recent-colors"
-            aria-label="Colors recents"
+            aria-label="Recent colors"
             role="group"
           ></div>
           <button
             id="btnEyedropper"
             type="button"
-            title="Agafar el color d'una figura del canvas"
+            title="Pick a color from a figure on the canvas"
           >
-            🧪 Comptagotes
+            🧪 Eyedropper
           </button>
         </div>
         <div class="sidebar-field">
-          <label for="inputSize">Mida:</label>
+          <label for="inputSize">Size:</label>
           <input
             type="number"
             id="inputSize"
@@ -154,35 +154,35 @@
             value="50"
           />
         </div>
-        <h3>Editar figures</h3>
+        <h3>Edit figures</h3>
         <div class="tool-buttons">
-          <button id="btnCopy" type="button" title="Copiar la selecció (Ctrl+C)">
-            📋 Copiar
+          <button id="btnCopy" type="button" title="Copy selection (Ctrl+C)">
+            📋 Copy
           </button>
-          <button id="btnCut" type="button" title="Retallar la selecció (Ctrl+X)">
-            ✂️ Retallar
+          <button id="btnCut" type="button" title="Cut selection (Ctrl+X)">
+            ✂️ Cut
           </button>
-          <button id="btnPaste" type="button" title="Enganxar (Ctrl+V)">
-            📥 Enganxar
+          <button id="btnPaste" type="button" title="Paste (Ctrl+V)">
+            📥 Paste
           </button>
           <button
             id="btnDuplicate"
             type="button"
-            title="Duplicar la selecció (Ctrl+D)"
+            title="Duplicate selection (Ctrl+D)"
           >
-            ⧉ Duplicar
+            ⧉ Duplicate
           </button>
         </div>
-        <h3>Fitxers</h3>
+        <h3>Files</h3>
         <div class="tool-buttons">
-          <button id="btnExportSvg" type="button" title="Exportar el dibuix a SVG">
-            ⬇️ Exporta SVG
+          <button id="btnExportSvg" type="button" title="Export drawing as SVG">
+            ⬇️ Export SVG
           </button>
-          <button id="btnExportJson" type="button" title="Exportar el dibuix a JSON">
-            ⬇️ Exporta JSON
+          <button id="btnExportJson" type="button" title="Export drawing as JSON">
+            ⬇️ Export JSON
           </button>
-          <button id="btnImportJson" type="button" title="Importar figures des d'un fitxer JSON">
-            ⬆️ Importa JSON
+          <button id="btnImportJson" type="button" title="Import figures from a JSON file">
+            ⬆️ Import JSON
           </button>
           <input
             id="importJsonFile"
@@ -192,26 +192,26 @@
           />
         </div>
         <button id="btnDeleteSelected" class="destructive-button" type="button">
-          🗑️ Eliminar seleccionada
+          🗑️ Delete selected
         </button>
         <button id="btnDeleteAll" class="destructive-button" type="button">
-          🗑️ Esborrar-ho tot
+          🗑️ Clear all
         </button>
       </section>
 
       <main class="canvas-wrap">
-        <p th:if="${!canEdit}">Aquest dibuix és només de lectura.</p>
+        <p th:if="${!canEdit}">This drawing is read-only.</p>
         <canvas
           id="canvas"
           th:width="${drawing != null ? drawing.width : 1200}"
           th:height="${drawing != null ? drawing.height : 750}"
           role="img"
           tabindex="0"
-          aria-label="Àrea de dibuix. Selecciona figures des de la llista o utilitza les eines."
+          aria-label="Drawing area. Select figures from the list or use the tools."
           aria-describedby="canvasHelp"
         ></canvas>
         <p id="canvasHelp" class="visually-hidden">
-          Fes servir la llista de figures per seleccionar-les amb el teclat. Les fletxes mouen la selecció; Majúscules més una fletxa la mouen deu píxels.
+          Use the figure list to select figures with the keyboard. Arrow keys move the selection; Shift plus an arrow moves it ten pixels.
         </p>
       </main>
 
@@ -222,9 +222,9 @@
       >
         <h3 class="panel-title">Figures</h3>
         <p class="panel-hint">
-          A dalt hi ha la figura del davant. Arrossega ⠿ per canviar la capa.
+          The top item is the frontmost figure. Drag ⠿ to change its layer.
         </p>
-        <ul id="figureList" class="figure-list" aria-label="Figures del dibuix"></ul>
+        <ul id="figureList" class="figure-list" aria-label="Drawing figures"></ul>
       </section>
 
       <section
@@ -232,7 +232,7 @@
         id="versionPanel"
         th:classappend="${canEdit ? 'panel-hidden' : ''}"
       >
-        <h3 class="panel-title">Versions del dibuix</h3>
+        <h3 class="panel-title">Drawing versions</h3>
         <ul id="versionList" class="version-list">
           <li th:each="version : ${versions}">
             <a
@@ -245,7 +245,7 @@
               >
               <time
                 th:datetime="${version.updatedAt}"
-                th:text="${#temporals.format(version.updatedAt, 'dd/MM/yyyy HH:mm')}"
+                th:text="${#temporals.format(version.updatedAt, 'MM/dd/yyyy HH:mm')}"
               >01/01/2025 12:00</time>
             </a>
           </li>
@@ -258,28 +258,28 @@
     </script>
 
     <dialog id="helpDialog" class="help-dialog" aria-labelledby="helpTitle">
-      <h2 id="helpTitle">Dreceres de teclat</h2>
+      <h2 id="helpTitle">Keyboard shortcuts</h2>
       <dl class="shortcut-list">
-        <div><dt><kbd>Del</kbd> / <kbd>Retrocés</kbd></dt><dd>Esborrar les figures seleccionades</dd></div>
-        <div><dt><kbd>Ctrl</kbd>+<kbd>C</kbd></dt><dd>Copiar la selecció</dd></div>
-        <div><dt><kbd>Ctrl</kbd>+<kbd>X</kbd></dt><dd>Retallar la selecció</dd></div>
-        <div><dt><kbd>Ctrl</kbd>+<kbd>V</kbd></dt><dd>Enganxar</dd></div>
-        <div><dt><kbd>Ctrl</kbd>+<kbd>D</kbd></dt><dd>Duplicar la selecció</dd></div>
-        <div><dt><kbd>Ctrl</kbd>+<kbd>Z</kbd></dt><dd>Desfer</dd></div>
-        <div><dt><kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></dt><dd>Refer</dd></div>
-        <div><dt><kbd>Ctrl</kbd>+<kbd>A</kbd></dt><dd>Seleccionar totes les figures</dd></div>
-        <div><dt><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></dt><dd>Moure la selecció 1 px (<kbd>Maj</kbd> per 10 px)</dd></div>
-        <div><dt><kbd>Ctrl</kbd>/<kbd>Cmd</kbd>/<kbd>Maj</kbd>+clic</dt><dd>Afegir una figura a la selecció múltiple o treure-la</dd></div>
-        <div><dt>Arrossegar una figura seleccionada</dt><dd>Moure-la</dd></div>
-        <div><dt>Arrossegar una cantonada de la selecció</dt><dd>Canviar la mida de la figura o del grup seleccionat</dd></div>
-        <div><dt>Arrossegar amb «Seleccionar»</dt><dd>Rectangle de selecció</dd></div>
-        <div><dt>Rodeta del ratolí</dt><dd>Zoom del canvas</dd></div>
-        <div><dt>Eina «Moure» / botó central</dt><dd>Desplaçar el canvas</dd></div>
-        <div><dt><kbd>?</kbd></dt><dd>Obrir o tancar aquesta ajuda</dd></div>
-        <div><dt><kbd>Esc</kbd></dt><dd>Cancel·lar l'eina o tancar l'ajuda</dd></div>
+        <div><dt><kbd>Del</kbd> / <kbd>Backspace</kbd></dt><dd>Delete selected figures</dd></div>
+        <div><dt><kbd>Ctrl</kbd>+<kbd>C</kbd></dt><dd>Copy selection</dd></div>
+        <div><dt><kbd>Ctrl</kbd>+<kbd>X</kbd></dt><dd>Cut selection</dd></div>
+        <div><dt><kbd>Ctrl</kbd>+<kbd>V</kbd></dt><dd>Paste</dd></div>
+        <div><dt><kbd>Ctrl</kbd>+<kbd>D</kbd></dt><dd>Duplicate selection</dd></div>
+        <div><dt><kbd>Ctrl</kbd>+<kbd>Z</kbd></dt><dd>Undo</dd></div>
+        <div><dt><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></dt><dd>Redo</dd></div>
+        <div><dt><kbd>Ctrl</kbd>+<kbd>A</kbd></dt><dd>Select all figures</dd></div>
+        <div><dt><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></dt><dd>Move selection 1 px (<kbd>Shift</kbd> for 10 px)</dd></div>
+        <div><dt><kbd>Ctrl</kbd>/<kbd>Cmd</kbd>/<kbd>Shift</kbd>+click</dt><dd>Add or remove a figure from the selection</dd></div>
+        <div><dt>Drag a selected figure</dt><dd>Move it</dd></div>
+        <div><dt>Drag a selection corner</dt><dd>Resize the selected figure or group</dd></div>
+        <div><dt>Drag with Select</dt><dd>Marquee selection</dd></div>
+        <div><dt>Mouse wheel</dt><dd>Zoom the canvas</dd></div>
+        <div><dt>Pan tool / middle mouse button</dt><dd>Pan the canvas</dd></div>
+        <div><dt><kbd>?</kbd></dt><dd>Open or close this help</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>Cancel the tool or close help</dd></div>
       </dl>
       <form method="dialog">
-        <button id="btnCloseHelp" type="submit">Tancar</button>
+        <button id="btnCloseHelp" type="submit">Close</button>
       </form>
     </dialog>
 

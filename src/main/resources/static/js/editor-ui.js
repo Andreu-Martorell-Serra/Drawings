@@ -1,4 +1,4 @@
-const COLORS_RECENTS_PER_DEFECTE = [
+const DEFAULT_RECENT_COLORS = [
   "#0000ff",
   "#e11d48",
   "#16a34a",
@@ -15,28 +15,28 @@ function isFigureSelected(fig) {
   return selectedFigures.includes(fig);
 }
 
-function carregarColorsRecents() {
+function loadRecentColors() {
   try {
-    const desats = JSON.parse(localStorage.getItem("drawings.recentColors") || "null");
-    if (Array.isArray(desats) && desats.length > 0) return desats.slice(0, 10);
+    const savedColors = JSON.parse(localStorage.getItem("drawings.recentColors") || "null");
+    if (Array.isArray(savedColors) && savedColors.length > 0) return savedColors.slice(0, 10);
   } catch {}
-  return COLORS_RECENTS_PER_DEFECTE.slice();
+  return DEFAULT_RECENT_COLORS.slice();
 }
 
-function desarColorsRecents() {
+function saveRecentColors() {
   try {
     localStorage.setItem("drawings.recentColors", JSON.stringify(recentColors));
   } catch {}
 }
 
-function afegirColorRecent(color) {
+function addRecentColor(color) {
   if (!color) return;
-  const normalitzat = String(color).toLowerCase();
+  const normalizedColor = String(color).toLowerCase();
   recentColors = [
-    normalitzat,
-    ...recentColors.filter((c) => String(c).toLowerCase() !== normalitzat),
+    normalizedColor,
+    ...recentColors.filter((c) => String(c).toLowerCase() !== normalizedColor),
   ].slice(0, 10);
-  desarColorsRecents();
+  saveRecentColors();
   renderRecentColors();
 }
 
@@ -50,32 +50,32 @@ function renderRecentColors() {
     swatch.type = "button";
     swatch.className = "recent-color";
     swatch.style.backgroundColor = color;
-    swatch.title = `Color recent ${index + 1}: ${color}`;
-    swatch.setAttribute("aria-label", `Usar el color ${color}`);
-    swatch.addEventListener("click", () => aplicarColor(color));
+    swatch.title = `Recent color ${index + 1}: ${color}`;
+    swatch.setAttribute("aria-label", `Use color ${color}`);
+    swatch.addEventListener("click", () => applyColor(color));
     container.appendChild(swatch);
   });
 }
 
-function aplicarColor(color) {
+function applyColor(color) {
   inputColor.value = color;
   if (selectedFigures.length > 0) {
-    iniciarEdicio();
+    startEditing();
     selectedFigures.forEach((fig) => (fig.color = color));
-    acabarEdicio();
+    finishEditing();
     redraw();
     renderFigureList();
   }
-  afegirColorRecent(color);
+  addRecentColor(color);
 }
 
 function rgbAHex(r, g, b) {
   return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
 }
 
-function agafarColorDeCanvas(pos) {
-  const figura = findClickedFigure(pos);
-  if (figura?.color) return figura.color;
+function pickCanvasColor(pos) {
+  const figure = findClickedFigure(pos);
+  if (figure?.color) return figure.color;
 
   try {
     const [r, g, b, a] = ctx.getImageData(pos.x, pos.y, 1, 1).data;
@@ -87,55 +87,55 @@ function agafarColorDeCanvas(pos) {
 function setSelectedFigures(list) {
   selectedFigures = [...new Set(list)];
   redraw();
-  actualitzarSeleccioLlista();
-  anunciarSeleccio();
+  updateFigureListSelection();
+  announceSelection();
 }
 
 function toggleFigureSelection(fig) {
   const index = selectedFigures.indexOf(fig);
   index === -1 ? selectedFigures.push(fig) : selectedFigures.splice(index, 1);
   redraw();
-  actualitzarSeleccioLlista();
-  anunciarSeleccio();
+  updateFigureListSelection();
+  announceSelection();
 }
 
 function clearSelection() {
   if (selectedFigures.length === 0) return;
   selectedFigures = [];
   redraw();
-  actualitzarSeleccioLlista();
-  anunciarSeleccio();
+  updateFigureListSelection();
+  announceSelection();
 }
 
-function anunciarSeleccio() {
+function announceSelection() {
   const status = document.getElementById("selectionStatus");
   if (!status) return;
 
   if (selectedFigures.length === 0) {
-    status.textContent = "No hi ha cap figura seleccionada.";
+    status.textContent = "No figures selected.";
     return;
   }
 
   const names = selectedFigures.map((fig) => fig.name).join(", ");
-  status.textContent = `${selectedFigures.length} ${selectedFigures.length === 1 ? "figura seleccionada" : "figures seleccionades"}: ${names}`;
+  status.textContent = `${selectedFigures.length} ${selectedFigures.length === 1 ? "figure selected" : "figures selected"}: ${names}`;
 }
 
-function aplicarEstilSeleccioInput(input, selected) {
+function applySelectionInputStyle(input, selected) {
   if (!input) return;
   input.style.fontWeight = selected ? "bold" : "";
   input.style.border = selected ? "2px solid #007bff" : "";
 }
 
-function actualitzarSeleccioLlista() {
+function updateFigureListSelection() {
   figureList.querySelectorAll("li[data-index]").forEach((li) => {
     const fig = figures[Number(li.dataset.index)];
     const selected = Boolean(fig && isFigureSelected(fig));
     li.classList.toggle("selected", selected);
-    aplicarEstilSeleccioInput(li.querySelector("input"), selected);
+    applySelectionInputStyle(li.querySelector("input"), selected);
   });
 }
 
-function crearControlCapa(fig, className, text, title, onClick) {
+function createLayerControl(fig, className, text, title, onClick) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = className;
@@ -146,21 +146,21 @@ function crearControlCapa(fig, className, text, title, onClick) {
   return button;
 }
 
-function crearBotonsCapa(fig) {
+function createLayerButtons(fig) {
   const layerButtons = document.createElement("span");
   layerButtons.className = "layer-buttons";
   [
-    ["▲", "Portar endavant", 1],
-    ["▼", "Enviar enrere", -1],
+    ["▲", "Bring forward", 1],
+    ["▼", "Send backward", -1],
   ].forEach(([text, title, dir]) => {
     layerButtons.appendChild(
-      crearControlCapa(fig, "layer-button", text, title, () => moureCapa(fig, dir)),
+      createLayerControl(fig, "layer-button", text, title, () => moveLayer(fig, dir)),
     );
   });
 
   return [
     layerButtons,
-    crearControlCapa(fig, "figure-delete-button", "🗑️", "Eliminar figura", () => eliminarFigura(fig)),
+    createLayerControl(fig, "figure-delete-button", "🗑️", "Delete figure", () => deleteFigure(fig)),
   ];
 }
 
@@ -177,12 +177,12 @@ function bindLayerDrop(li) {
     const from = Number(event.dataTransfer.getData("text/plain"));
     const to = Number(li.dataset.index);
     if (Number.isInteger(from) && from >= 0 && from < figures.length && Number.isInteger(to)) {
-      reordenarFigura(from, to);
+      reorderFigure(from, to);
     }
   });
 }
 
-function crearElementCapa(fig, index) {
+function createLayerElement(fig, index) {
   const li = document.createElement("li");
   const selected = isFigureSelected(fig);
   li.dataset.index = String(index);
@@ -193,8 +193,8 @@ function crearElementCapa(fig, index) {
     dragHandle.className = "drag-handle";
     dragHandle.textContent = "⠿";
     dragHandle.draggable = true;
-    dragHandle.title = "Arrossega per canviar la capa";
-    dragHandle.setAttribute("aria-label", `Reordenar ${fig.name}`);
+    dragHandle.title = "Drag to change layer";
+    dragHandle.setAttribute("aria-label", `Reorder ${fig.name}`);
     dragHandle.addEventListener("dragstart", (event) => {
       event.dataTransfer.setData("text/plain", String(index));
       event.dataTransfer.effectAllowed = "move";
@@ -214,24 +214,24 @@ function crearElementCapa(fig, index) {
   const input = document.createElement("input");
   input.type = "text";
   input.value = fig.name;
-  input.setAttribute("aria-label", `Nom de la figura ${fig.name}`);
+  input.setAttribute("aria-label", `Name of figure ${fig.name}`);
   input.readOnly = !form;
-  aplicarEstilSeleccioInput(input, selected);
+  applySelectionInputStyle(input, selected);
 
   input.addEventListener("focus", () => {
-    iniciarEdicio();
+    startEditing();
     selectedFigures = [fig];
     redraw();
-    actualitzarSeleccioLlista();
+    updateFigureListSelection();
     inputColor.value = fig.color;
     if (fig.size) inputSize.value = fig.size;
   });
   input.addEventListener("input", () => (fig.name = input.value));
-  input.addEventListener("change", acabarEdicio);
+  input.addEventListener("change", finishEditing);
   li.appendChild(input);
 
   if (form) {
-    li.append(...crearBotonsCapa(fig));
+    li.append(...createLayerButtons(fig));
     bindLayerDrop(li);
   }
 
@@ -242,31 +242,31 @@ function renderFigureList() {
   figureList.innerHTML = "";
   for (let i = figures.length - 1; i >= 0; i--) {
     const fig = figures[i];
-    if (!fig.name) fig.name = `Figura ${i + 1}`;
-    figureList.appendChild(crearElementCapa(fig, i));
+    if (!fig.name) fig.name = `Figure ${i + 1}`;
+    figureList.appendChild(createLayerElement(fig, i));
   }
 }
 
-function reordenarFigura(from, to) {
+function reorderFigure(from, to) {
   if (from === to || from < 0 || to < 0 || from >= figures.length || to >= figures.length) return;
-  guardarPasUndo();
-  const [figura] = figures.splice(from, 1);
-  figures.splice(to, 0, figura);
+  saveUndoStep();
+  const [figure] = figures.splice(from, 1);
+  figures.splice(to, 0, figure);
   redraw();
   renderFigureList();
   saveDrawing();
 }
 
-function moureCapa(fig, direccio) {
+function moveLayer(fig, direction) {
   const from = figures.indexOf(fig);
-  if (from !== -1) reordenarFigura(from, from + direccio);
+  if (from !== -1) reorderFigure(from, from + direction);
 }
 
-function eliminarFigures(llista) {
-  const aEliminar = llista.filter((fig) => figures.includes(fig));
+function deleteFigures(list) {
+  const aEliminar = list.filter((fig) => figures.includes(fig));
   if (aEliminar.length === 0) return;
 
-  guardarPasUndo();
+  saveUndoStep();
   figures = figures.filter((fig) => !aEliminar.includes(fig));
   selectedFigures = selectedFigures.filter((fig) => !aEliminar.includes(fig));
 
@@ -281,35 +281,35 @@ function eliminarFigures(llista) {
   saveDrawing();
 }
 
-function eliminarFigura(fig) {
-  eliminarFigures([fig]);
+function deleteFigure(fig) {
+  deleteFigures([fig]);
 }
 
-function eliminarSeleccionades() {
-  eliminarFigures(selectedFigures);
+function deleteSelectedFigures() {
+  deleteFigures(selectedFigures);
 }
 
-function clonarFigures(list) {
+function cloneFigures(list) {
   return JSON.parse(JSON.stringify(list));
 }
 
-function copiarSeleccio() {
+function copySelection() {
   if (selectedFigures.length === 0) return;
-  clipboardFigures = clonarFigures(selectedFigures);
+  clipboardFigures = cloneFigures(selectedFigures);
   clipboardOffset = 0;
   try {
     localStorage.setItem("drawings.clipboard", JSON.stringify(clipboardFigures));
   } catch {}
 }
 
-function retallarSeleccio() {
+function cutSelection() {
   if (selectedFigures.length === 0) return;
-  copiarSeleccio();
-  eliminarSeleccionades();
+  copySelection();
+  deleteSelectedFigures();
 }
 
-function aplicarDesplacament(fig, dx, dy) {
-  if (esFiguraDeTraç(fig)) {
+function applyDisplacement(fig, dx, dy) {
+  if (isStrokeFigure(fig)) {
     fig.points = (fig.points || []).map((p) => ({ x: p.x + dx, y: p.y + dy }));
   } else {
     fig.x += dx;
@@ -317,38 +317,38 @@ function aplicarDesplacament(fig, dx, dy) {
   }
 }
 
-function inserirCopies(origen, offset) {
-  if (origen.length === 0) return;
+function insertCopies(source, offset) {
+  if (source.length === 0) return;
 
-  guardarPasUndo();
-  const noves = clonarFigures(origen);
-  noves.forEach((fig) => {
-    aplicarDesplacament(fig, offset, offset);
-    fig.name = `Còpia de ${fig.name || "figura"}`;
+  saveUndoStep();
+  const copies = cloneFigures(source);
+  copies.forEach((fig) => {
+    applyDisplacement(fig, offset, offset);
+    fig.name = `Copy of ${fig.name || "figure"}`;
   });
 
-  figures = figures.concat(noves);
-  selectedFigures = noves;
+  figures = figures.concat(copies);
+  selectedFigures = copies;
   redraw();
   renderFigureList();
   saveDrawing();
 }
 
-function enganxarFigures() {
+function pasteFigures() {
   if (clipboardFigures.length === 0) return;
   clipboardOffset += 20;
-  inserirCopies(clipboardFigures, clipboardOffset);
+  insertCopies(clipboardFigures, clipboardOffset);
 }
 
-function duplicarSeleccio() {
-  inserirCopies(selectedFigures, 20);
+function duplicateSelection() {
+  insertCopies(selectedFigures, 20);
 }
 
 function formatVersionDate(updatedAt) {
-  if (!updatedAt) return "Ara";
+  if (!updatedAt) return "Now";
   const date = new Date(updatedAt);
   if (Number.isNaN(date.getTime())) return updatedAt;
-  return new Intl.DateTimeFormat("ca-ES", { dateStyle: "short", timeStyle: "short" }).format(date);
+  return new Intl.DateTimeFormat("en-US", { dateStyle: "short", timeStyle: "short" }).format(date);
 }
 
 function addVersionToHistory(drawing) {
@@ -391,7 +391,7 @@ function configurePanelToggle(buttonId, panelId) {
   const label = button.dataset.panelLabel || button.textContent.trim();
 
   function updatePanelToggle(isHidden) {
-    button.textContent = `${label}: ${isHidden ? "ocultes" : "visibles"}`;
+    button.textContent = `${label}: ${isHidden ? "hidden" : "visible"}`;
     button.setAttribute("aria-expanded", String(!isHidden));
     button.setAttribute("aria-pressed", String(!isHidden));
     button.classList.toggle("panel-toggle-hidden", isHidden);
@@ -404,13 +404,13 @@ function configurePanelToggle(buttonId, panelId) {
   });
 }
 
-function seleccionarEina(tipus, idBoto) {
+function selectTool(type, buttonId) {
   const modes = { SELECT: "select", PAN: "pan", EYEDROPPER: "eyedropper" };
-  if (modes[tipus]) {
-    toolMode = modes[tipus];
+  if (modes[type]) {
+    toolMode = modes[type];
   } else {
     toolMode = "draw";
-    currentType = tipus;
+    currentType = type;
   }
 
   currentPointsFigure = null;
@@ -426,5 +426,5 @@ function seleccionarEina(tipus, idBoto) {
   }
 
   document.querySelectorAll(".sidebar button").forEach((b) => b.classList.remove("active"));
-  document.getElementById(idBoto)?.classList.add("active");
+  document.getElementById(buttonId)?.classList.add("active");
 }

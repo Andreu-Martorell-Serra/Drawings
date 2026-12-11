@@ -32,7 +32,7 @@ public class LoginController {
         }
 
         if (!loginService.registerUser(registerForm.getName(), registerForm.getUsername(), registerForm.getPassword())) {
-            model.addAttribute("message", "Aquest usuari ja existeix");
+            model.addAttribute("message", "This username is already taken.");
             return "register";
         }
 
@@ -67,7 +67,7 @@ public class LoginController {
             return "redirect:/drawings/editor";
         }
 
-        model.addAttribute("message", "Usuari o contrasenya incorrectes");
+        model.addAttribute("message", "Incorrect username or password.");
 
         return "login";
     }
