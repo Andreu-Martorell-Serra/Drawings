@@ -1,14 +1,14 @@
-function getMousePos(event) {
+function getMousePos(event, allowOutside = false) {
   const rect = canvas.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return null;
 
   const x = ((event.clientX - rect.left) / rect.width) * canvas.width;
   const y = ((event.clientY - rect.top) / rect.height) * canvas.height;
-  if (x < 0 || x >= canvas.width || y < 0 || y >= canvas.height) return null;
+  if (!allowOutside && (x < 0 || x >= canvas.width || y < 0 || y >= canvas.height)) return null;
 
   return {
-    x: Math.min(canvas.width - 1, Math.round(x)),
-    y: Math.min(canvas.height - 1, Math.round(y)),
+    x: allowOutside ? Math.round(x) : Math.min(canvas.width - 1, Math.round(x)),
+    y: allowOutside ? Math.round(y) : Math.min(canvas.height - 1, Math.round(y)),
   };
 }
 
@@ -127,6 +127,21 @@ function obtenirLimitsFigura(fig) {
   };
 }
 
+function obtenirLimitsSeleccio() {
+  const limits = selectedFigures.map(obtenirLimitsFigura);
+  if (limits.length === 0) return null;
+
+  return limits.reduce(
+    (resultat, actual) => ({
+      minX: Math.min(resultat.minX, actual.minX),
+      maxX: Math.max(resultat.maxX, actual.maxX),
+      minY: Math.min(resultat.minY, actual.minY),
+      maxY: Math.max(resultat.maxY, actual.maxY),
+    }),
+    { ...limits[0] },
+  );
+}
+
 function figuraIntersecaRect(fig, rect) {
   const limits = obtenirLimitsFigura(fig);
   return (
@@ -148,7 +163,8 @@ function normalitzarRect(a, b) {
 
 function redraw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  for (const fig of figures) drawFigure(fig);
+  for (const fig of figures) drawFigureShape(ctx, fig, 3);
+  if (selectedFigures.length > 0) drawSelectionBounds();
   if (selectionRect) drawSelectionRect(selectionRect);
 }
 
@@ -164,11 +180,6 @@ function drawSelectionRect(rect) {
   ctx.setLineDash([5, 4]);
   ctx.strokeRect(rect.minX, rect.minY, width, height);
   ctx.restore();
-}
-
-function drawFigure(fig) {
-  drawFigureShape(ctx, fig, 3);
-  if (isFigureSelected(fig)) drawSelection(fig);
 }
 
 function drawFigureShape(targetCtx, fig, lineWidth = 3) {
@@ -254,19 +265,39 @@ function renderThumbnail(fig, thumbCanvas) {
   thumbCtx.restore();
 }
 
-function drawSelection(fig) {
-  const limits = obtenirLimitsFigura(fig);
-  const marge = esFiguraDeTraç(fig) ? 8 : 4;
+function drawSelectionBounds() {
+  const limits = obtenirLimitsSeleccio();
+  if (!limits) return;
 
+  const scale = canvas.getBoundingClientRect().width / canvas.width || 1;
+  const radius = 5 / scale;
   ctx.save();
-  ctx.strokeStyle = "#000000";
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = "#1769aa";
+  ctx.lineWidth = 1 / scale;
   ctx.setLineDash([4, 4]);
   ctx.strokeRect(
-      limits.minX - marge,
-      limits.minY - marge,
-      Math.max(limits.maxX - limits.minX, 1) + marge * 2,
-      Math.max(limits.maxY - limits.minY, 1) + marge * 2,
+    limits.minX,
+    limits.minY,
+    Math.max(limits.maxX - limits.minX, 1),
+    Math.max(limits.maxY - limits.minY, 1),
   );
+  ctx.setLineDash([]);
+
+  if (form && toolMode === "select") {
+    [
+      [limits.minX, limits.minY],
+      [limits.maxX, limits.minY],
+      [limits.maxX, limits.maxY],
+      [limits.minX, limits.maxY],
+    ].forEach(([x, y]) => {
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.strokeStyle = "#1769aa";
+      ctx.stroke();
+    });
+  }
+
   ctx.restore();
 }

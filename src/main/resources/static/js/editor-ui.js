@@ -419,6 +419,7 @@ function seleccionarEina(tipus, idBoto) {
   renderFigureList();
 
   if (canvas) {
+    canvas.style.cursor = "";
     canvas.classList.toggle("tool-select", toolMode === "select");
     canvas.classList.toggle("tool-pan", toolMode === "pan");
     canvas.classList.toggle("tool-eyedropper", toolMode === "eyedropper");

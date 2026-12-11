@@ -15,6 +15,7 @@ let estatAbansEditar = null;
 let isPanning = false;
 let panStart = null;
 let isSpaceDown = false;
+let resizeState = null;
 const view = { zoom: 1, panX: 0, panY: 0 };
 
 let clipboardFigures = carregarPortapapers();

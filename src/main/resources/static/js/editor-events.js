@@ -65,6 +65,68 @@ function addFigureAt(pos) {
   else addShape(pos);
 }
 
+function findResizeHandle(pos) {
+  if (toolMode !== "select" || !form || selectedFigures.length === 0) return null;
+
+  const bounds = obtenirLimitsSeleccio();
+  if (!bounds) return null;
+
+  const scale = canvas.getBoundingClientRect().width / canvas.width || 1;
+  const hitRadius = 12 / scale;
+  const handles = [
+    { name: "nw", x: bounds.minX, y: bounds.minY, anchorX: bounds.maxX, anchorY: bounds.maxY },
+    { name: "ne", x: bounds.maxX, y: bounds.minY, anchorX: bounds.minX, anchorY: bounds.maxY },
+    { name: "se", x: bounds.maxX, y: bounds.maxY, anchorX: bounds.minX, anchorY: bounds.minY },
+    { name: "sw", x: bounds.minX, y: bounds.maxY, anchorX: bounds.maxX, anchorY: bounds.minY },
+  ];
+
+  return handles.find(
+    (handle) => Math.hypot(pos.x - handle.x, pos.y - handle.y) <= hitRadius,
+  ) || null;
+}
+
+function resizeSelectedFigures(pos) {
+  if (!resizeState) return;
+
+  const distance = Math.hypot(
+    pos.x - resizeState.anchorX,
+    pos.y - resizeState.anchorY,
+  );
+  const factor = Math.max(0.05, Math.min(20, distance / resizeState.startDistance));
+
+  resizeState.figures.forEach((fig, index) => {
+    const original = resizeState.originals[index];
+    if (esFiguraDeTraç(original)) {
+      fig.points = (original.points || []).map((point) => ({
+        x: Math.round(resizeState.anchorX + (point.x - resizeState.anchorX) * factor),
+        y: Math.round(resizeState.anchorY + (point.y - resizeState.anchorY) * factor),
+      }));
+      return;
+    }
+
+    fig.x = Math.round(resizeState.anchorX + (original.x - resizeState.anchorX) * factor);
+    fig.y = Math.round(resizeState.anchorY + (original.y - resizeState.anchorY) * factor);
+    fig.size = Math.max(1, Math.round((original.size || 50) * factor));
+  });
+
+  redraw();
+}
+
+function beginResize(handle, pos) {
+  const startDistance = Math.hypot(pos.x - handle.anchorX, pos.y - handle.anchorY);
+  if (startDistance < 1) return false;
+
+  resizeState = {
+    figures: selectedFigures.slice(),
+    originals: clonarFigures(selectedFigures),
+    anchorX: handle.anchorX,
+    anchorY: handle.anchorY,
+    startDistance,
+  };
+  iniciarEdicio();
+  return true;
+}
+
 function handleCanvasMouseDown(event) {
   if (event.pointerType && event.pointerType !== "mouse") {
     event.preventDefault();
@@ -94,6 +156,15 @@ function handleCanvasMouseDown(event) {
       afegirColorRecent(color);
     }
     seleccionarEina("SELECT", "btnSelect");
+    return;
+  }
+
+  const resizeHandle = findResizeHandle(pos);
+  if (resizeHandle && beginResize(resizeHandle, pos)) {
+    canvas.style.cursor =
+      resizeHandle.name === "nw" || resizeHandle.name === "se"
+        ? "nwse-resize"
+        : "nesw-resize";
     return;
   }
 
@@ -158,6 +229,7 @@ function resetCanvasInteraction() {
   isPanning = false;
   panStart = null;
   isDragging = false;
+  resizeState = null;
   isDrawing = false;
   isSelecting = false;
   selectionStart = null;
@@ -175,10 +247,15 @@ function handleCanvasMouseMove(event) {
     return;
   }
 
-  const pos = getMousePos(event);
-  if (!pos) return;
+  const pos = getMousePos(event, Boolean(resizeState));
+  if (!pos) {
+    canvas.style.cursor = "";
+    return;
+  }
 
-  if (isDragging) {
+  if (resizeState) {
+    resizeSelectedFigures(pos);
+  } else if (isDragging) {
     moveSelectedFigures(pos);
   } else if (isSelecting && selectionStart) {
     selectionRect = normalitzarRect(selectionStart, pos);
@@ -186,16 +263,26 @@ function handleCanvasMouseMove(event) {
   } else if (isDrawing && currentFreehandFigure) {
     currentFreehandFigure.points.push(pos);
     redraw();
+  } else if (toolMode === "select") {
+    const handle = findResizeHandle(pos);
+    canvas.style.cursor = handle
+      ? handle.name === "nw" || handle.name === "se" ? "nwse-resize" : "nesw-resize"
+      : "";
   }
 }
 
 function handleCanvasMouseUp() {
   if (isPanning) {
     canvas.classList.remove("panning");
+  } else if (resizeState) {
+    acabarEdicio();
+    renderFigureList();
   } else if (isDragging) {
     acabarEdicio();
   } else if (isSelecting) {
     finishSelection();
+    selectionRect = null;
+    redraw();
   } else if (isDrawing) {
     saveDrawing();
   }
