@@ -37,6 +37,10 @@ docker compose up --build -d
 
 Compose creates a restricted MySQL user for the application; the root password is only used by the local database. Do not commit `.env` to GitHub. This configuration is for local development, not public deployment. Stop the services with `docker compose down`; add `-v` only if you also want to delete the local MySQL data.
 
+For an HTTPS deployment, set `SESSION_COOKIE_SECURE=true` in `.env` so browsers only send the session cookie over HTTPS. Keep it `false` for local HTTP development.
+
+Database changes are applied automatically with Flyway at startup. Existing non-empty databases are baselined at the initial schema version before later migrations run.
+
 ## Run locally with Maven
 
 With Docker running and `.env` configured, start MySQL and export the credentials for Spring Boot. In PowerShell:
