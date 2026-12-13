@@ -1,5 +1,19 @@
+// Keyboard shortcuts and the help dialog.
+
+const SHORTCUT_ACTIONS = {
+  c: copySelection,
+  x: cutSelection,
+  v: pasteFigures,
+  d: duplicateSelection,
+  a: () => setSelectedFigures(figures.slice()),
+  z: (event) => (event.shiftKey ? redoDrawing() : undoDrawing()),
+  y: redoDrawing,
+};
+
 function isEditableField(target) {
-  if (!target) return false;
+  if (!target) {
+    return false;
+  }
   return ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable === true;
 }
 
@@ -8,41 +22,40 @@ function isInteractiveControl(target) {
 }
 
 function getHelpDialog() {
-  return document.getElementById("helpDialog");
+  return byId("helpDialog");
 }
 
 function openHelp() {
   const dialog = getHelpDialog();
-  if (!dialog || dialog.open) return;
+  if (!dialog || dialog.open) {
+    return;
+  }
   dialog.showModal ? dialog.showModal() : dialog.setAttribute("open", "");
 }
 
 function closeHelp() {
   const dialog = getHelpDialog();
-  if (!dialog) return;
+  if (!dialog) {
+    return;
+  }
   dialog.close && dialog.open ? dialog.close() : dialog.removeAttribute("open");
 }
 
 function toggleHelp() {
   const dialog = getHelpDialog();
-  if (dialog) dialog.open ? closeHelp() : openHelp();
-}
-
-function moveSelection(dx, dy) {
-  if (selectedFigures.length === 0) return;
-
-  saveUndoStep();
-  selectedFigures.forEach((fig) => applyDisplacement(fig, dx, dy));
-  redraw();
-  renderFigureList();
-  saveDrawing();
+  if (!dialog) {
+    return;
+  }
+  dialog.open ? closeHelp() : openHelp();
 }
 
 function handleEscape() {
   closeHelp();
+
   if (toolMode === "eyedropper" || toolMode === "pan") {
     selectTool("SELECT", "btnSelect");
   }
+
   if (isSelecting) {
     isSelecting = false;
     selectionStart = null;
@@ -53,24 +66,19 @@ function handleEscape() {
 }
 
 function handleControlShortcuts(event) {
-  const actions = {
-    c: copySelection,
-    x: cutSelection,
-    v: pasteFigures,
-    d: duplicateSelection,
-    a: () => setSelectedFigures(figures.slice()),
-    z: () => (event.shiftKey ? redoDrawing() : undoDrawing()),
-    y: redoDrawing,
-  };
+  const action = SHORTCUT_ACTIONS[event.key.toLowerCase()];
+  if (!action) {
+    return;
+  }
 
-  const action = actions[event.key.toLowerCase()];
-  if (!action) return;
   event.preventDefault();
-  action();
+  action(event);
 }
 
 function handleArrowKeys(event) {
-  if (!selectedFigures.length) return;
+  if (selectedFigures.length === 0) {
+    return;
+  }
 
   const directions = {
     ArrowLeft: [-1, 0],
@@ -79,7 +87,9 @@ function handleArrowKeys(event) {
     ArrowDown: [0, 1],
   };
   const direction = directions[event.key];
-  if (!direction) return;
+  if (!direction) {
+    return;
+  }
 
   event.preventDefault();
   const step = event.shiftKey ? 10 : 1;
@@ -92,19 +102,21 @@ function handleEditorKeyDown(event) {
     return;
   }
 
-  if (isEditableField(event.target)) return;
+  if (isEditableField(event.target)) {
+    return;
+  }
 
-  if (event.key === "?" || (event.key === "/" && event.shiftKey)) {
+  if (isHelpShortcut(event)) {
     event.preventDefault();
     toggleHelp();
     return;
   }
 
-  if (!form || getHelpDialog()?.open) return;
+  if (!form || getHelpDialog()?.open) {
+    return;
+  }
 
-  if (event.code === "Space" && !isInteractiveControl(event.target)) {
-    isSpaceDown = true;
-    event.preventDefault();
+  if (handleSpaceKey(event)) {
     return;
   }
 
@@ -113,28 +125,57 @@ function handleEditorKeyDown(event) {
     return;
   }
 
-  if ((event.key === "Delete" || event.key === "Backspace") && selectedFigures.length > 0) {
-    event.preventDefault();
-    deleteSelectedFigures();
+  if (handleDeleteKey(event)) {
     return;
   }
 
   handleArrowKeys(event);
 }
 
+function isHelpShortcut(event) {
+  return event.key === "?" || (event.key === "/" && event.shiftKey);
+}
+
+function handleSpaceKey(event) {
+  if (event.code !== "Space" || isInteractiveControl(event.target)) {
+    return false;
+  }
+
+  isSpaceDown = true;
+  event.preventDefault();
+  return true;
+}
+
+function handleDeleteKey(event) {
+  const isDelete = event.key === "Delete" || event.key === "Backspace";
+  if (!isDelete || selectedFigures.length === 0) {
+    return false;
+  }
+
+  event.preventDefault();
+  deleteSelectedFigures();
+  return true;
+}
+
 function handleEditorKeyUp(event) {
-  if (event.code === "Space") isSpaceDown = false;
+  if (event.code === "Space") {
+    isSpaceDown = false;
+  }
 }
 
 function bindKeyboardShortcuts() {
   document.addEventListener("keydown", handleEditorKeyDown);
   document.addEventListener("keyup", handleEditorKeyUp);
 
-  document.getElementById("btnHelp")?.addEventListener("click", toggleHelp);
-  document.getElementById("btnCloseHelp")?.addEventListener("click", closeHelp);
+  bindClick("btnHelp", toggleHelp);
+  bindClick("btnCloseHelp", closeHelp);
 
   const dialog = getHelpDialog();
-  dialog?.addEventListener("click", (event) => {
-    if (event.target === dialog) closeHelp();
-  });
+  if (dialog) {
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) {
+        closeHelp();
+      }
+    });
+  }
 }

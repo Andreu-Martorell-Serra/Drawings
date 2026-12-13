@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Drawing Editor</title>
+    <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}" />
+    <meta name="_csrf_header" th:content="${_csrf != null ? _csrf.headerName : ''}" />
     <link rel="stylesheet" th:href="@{/css/style.css}" />
   </head>
   <body class="editor-page">
@@ -22,7 +24,9 @@
         >
           ❓ Help
         </button>
-        <a th:href="@{/logout}">Log out</a>
+        <form class="logout-form" th:action="@{/logout}" method="post">
+          <button type="submit" class="link-button">Log out</button>
+        </form>
       </p>
     </header>
 
@@ -33,6 +37,7 @@
           type="text"
           id="inputName"
           name="inputName"
+          maxlength="255"
           placeholder="Drawing name..."
           th:value="${drawing != null ? drawing.name : ''}"
         />
@@ -50,6 +55,7 @@
           id="inputCanvasWidth"
           name="canvasWidth"
           min="1"
+          max="4000"
           step="1"
           required
           th:value="${drawing != null ? drawing.width : 1200}"
@@ -62,6 +68,7 @@
           id="inputCanvasHeight"
           name="canvasHeight"
           min="1"
+          max="4000"
           step="1"
           required
           th:value="${drawing != null ? drawing.height : 750}"
@@ -283,12 +290,22 @@
       </form>
     </dialog>
 
-    <script th:src="@{/js/editor-canvas.js}"></script>
+    <script th:src="@{/js/editor-state.js}"></script>
+    <script th:src="@{/js/editor-utils.js}"></script>
+    <script th:src="@{/js/editor-geometry.js}"></script>
+    <script th:src="@{/js/editor-rendering.js}"></script>
+    <script th:src="@{/js/editor-viewport.js}"></script>
     <script th:src="@{/js/editor-history.js}"></script>
+    <script th:src="@{/js/editor-selection.js}"></script>
     <script th:src="@{/js/editor-ui.js}"></script>
+    <script th:src="@{/js/editor-figures.js}"></script>
+    <script th:src="@{/js/editor-figure-list.js}"></script>
+    <script th:src="@{/js/editor-tools.js}"></script>
+    <script th:src="@{/js/editor-persistence.js}"></script>
     <script th:src="@{/js/editor-export.js}"></script>
+    <script th:src="@{/js/editor-pointer.js}"></script>
+    <script th:src="@{/js/editor-bindings.js}"></script>
     <script th:src="@{/js/editor-keys.js}"></script>
-    <script th:src="@{/js/editor-events.js}"></script>
     <script th:src="@{/js/editor.js}"></script>
   </body>
 </html>

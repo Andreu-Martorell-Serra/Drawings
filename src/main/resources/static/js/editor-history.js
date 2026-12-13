@@ -1,9 +1,11 @@
+// Undo/redo history. Each step is a JSON snapshot of the editable drawing state.
+
 function getCurrentState() {
   return JSON.stringify({
     figures,
     width: canvas.width,
     height: canvas.height,
-    name: form ? form.inputName.value : "",
+    name: inputName ? inputName.value : "",
   });
 }
 
@@ -22,7 +24,9 @@ function startEditing() {
 }
 
 function finishEditing() {
-  if (stateBeforeEdit === null) return;
+  if (stateBeforeEdit === null) {
+    return;
+  }
 
   const previousState = stateBeforeEdit;
   const currentState = getCurrentState();
@@ -34,7 +38,7 @@ function finishEditing() {
   }
 }
 
-function resetInteractionState() {
+function clearEditingState() {
   selectedFigures = [];
   currentPointsFigure = null;
   currentFreehandFigure = null;
@@ -54,18 +58,26 @@ function applyState(stateJson) {
   canvas.height = state.height;
   resizeCanvasDisplay();
 
-  if (form?.inputName) form.inputName.value = state.name;
-  if (inputCanvasWidth) inputCanvasWidth.value = state.width;
-  if (inputCanvasHeight) inputCanvasHeight.value = state.height;
+  if (inputName) {
+    inputName.value = state.name;
+  }
+  if (inputCanvasWidth) {
+    inputCanvasWidth.value = state.width;
+  }
+  if (inputCanvasHeight) {
+    inputCanvasHeight.value = state.height;
+  }
 
-  resetInteractionState();
+  clearEditingState();
   redraw();
   renderFigureList();
   saveDrawing();
 }
 
 function moveHistory(source, destination) {
-  if (source.length === 0) return;
+  if (source.length === 0) {
+    return;
+  }
   destination.push(getCurrentState());
   applyState(source.pop());
 }

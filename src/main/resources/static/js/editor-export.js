@@ -1,12 +1,18 @@
-const IMPORTABLE_FIGURE_TYPES = ["CIRCLE", "SQUARE", "TRIANGLE", "STAR", "FREEHAND", "POINTS"];
+// SVG/JSON export and JSON import.
 
 function escapeXml(text) {
-  const characters = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" };
+  const characters = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&apos;",
+  };
   return String(text).replace(/[&<>"']/g, (character) => characters[character]);
 }
 
 function drawingFileName() {
-  const name = form?.inputName.value || "drawing";
+  const name = inputName?.value || "drawing";
   return name.trim().replace(/[^\w.-]+/g, "_").replace(/^_+|_+$/g, "") || "drawing";
 }
 
@@ -26,67 +32,17 @@ function downloadFile(fileName, content, mimeType) {
 
 function exportJSON() {
   const data = {
-    name: form ? form.inputName.value : "",
+    name: inputName ? inputName.value : "",
     width: canvas.width,
     height: canvas.height,
     figures,
   };
 
-  const jsonText = JSON.stringify(data, null, 2);
-  downloadFile(`${drawingFileName()}.json`, jsonText, "application/json");
-}
-
-function calculateStarVertices(cx, cy, outerRadius) {
-  const points = [];
-  for (let i = 0; i < 14; i++) {
-    const radius = i % 2 === 0 ? outerRadius : outerRadius * 0.4;
-    const angle = (i * Math.PI) / 7 - Math.PI / 2;
-    const x = (cx + Math.cos(angle) * radius).toFixed(2);
-    const y = (cy + Math.sin(angle) * radius).toFixed(2);
-    points.push(`${x},${y}`);
-  }
-  return points.join(" ");
-}
-
-function strokeToSvg(fig, color) {
-  const points = fig.points || [];
-  if (points.length === 0) return "";
-
-  const pointList = points.map((p) => `${p.x},${p.y}`).join(" ");
-  let svg = `<polyline points="${pointList}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
-
-  if (fig.type === "POINTS") {
-    for (const p of points) {
-      svg += `<circle cx="${p.x}" cy="${p.y}" r="4" fill="${color}"/>`;
-    }
-  }
-  return svg;
-}
-
-function figureToSvgElement(fig) {
-  const color = escapeXml(fig.color || "#000000");
-  const radius = (fig.size || 50) / 2;
-
-  switch (fig.type) {
-    case "CIRCLE":
-      return `<circle cx="${fig.x}" cy="${fig.y}" r="${radius}" fill="${color}"/>`;
-
-    case "SQUARE":
-      return `<rect x="${fig.x - radius}" y="${fig.y - radius}" width="${radius * 2}" height="${radius * 2}" fill="${color}"/>`;
-
-    case "TRIANGLE":
-      return `<polygon points="${fig.x},${fig.y - radius} ${fig.x - radius},${fig.y + radius} ${fig.x + radius},${fig.y + radius}" fill="${color}"/>`;
-
-    case "STAR":
-      return `<polygon points="${calculateStarVertices(fig.x, fig.y, radius)}" fill="${color}"/>`;
-
-    case "FREEHAND":
-    case "POINTS":
-      return strokeToSvg(fig, color);
-
-    default:
-      return "";
-  }
+  downloadFile(
+    `${drawingFileName()}.json`,
+    JSON.stringify(data, null, 2),
+    "application/json"
+  );
 }
 
 function exportSVG() {
@@ -102,29 +58,85 @@ function exportSVG() {
   downloadFile(`${drawingFileName()}.svg`, documentSvg, "image/svg+xml");
 }
 
+function figureToSvgElement(figure) {
+  const color = escapeXml(figure.color || "#000000");
+  const radius = figureHalfSize(figure);
+
+  switch (figure.type) {
+    case "CIRCLE":
+      return `<circle cx="${figure.x}" cy="${figure.y}" r="${radius}" fill="${color}"/>`;
+
+    case "SQUARE":
+      return `<rect x="${figure.x - radius}" y="${figure.y - radius}" width="${radius * 2}" height="${radius * 2}" fill="${color}"/>`;
+
+    case "TRIANGLE":
+      return `<polygon points="${figure.x},${figure.y - radius} ${figure.x - radius},${figure.y + radius} ${figure.x + radius},${figure.y + radius}" fill="${color}"/>`;
+
+    case "STAR":
+      return `<polygon points="${starSvgPoints(figure, radius)}" fill="${color}"/>`;
+
+    case "FREEHAND":
+    case "POINTS":
+      return strokeToSvg(figure, color);
+
+    default:
+      return "";
+  }
+}
+
+function starSvgPoints(figure, radius) {
+  return starVertices(figure.x, figure.y, radius)
+    .map((vertex) => `${vertex.x.toFixed(2)},${vertex.y.toFixed(2)}`)
+    .join(" ");
+}
+
+function strokeToSvg(figure, color) {
+  const points = figure.points || [];
+  if (points.length === 0) {
+    return "";
+  }
+
+  const pointList = points.map((point) => `${point.x},${point.y}`).join(" ");
+  let svg = `<polyline points="${pointList}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+  if (figure.type === "POINTS") {
+    points.forEach((point) => {
+      svg += `<circle cx="${point.x}" cy="${point.y}" r="4" fill="${color}"/>`;
+    });
+  }
+  return svg;
+}
+
 function normalizePoints(points) {
-  if (!Array.isArray(points)) return [];
-  return points.map((p) => ({
-    x: Math.round(Number(p?.x) || 0),
-    y: Math.round(Number(p?.y) || 0),
+  if (!Array.isArray(points)) {
+    return [];
+  }
+  if (points.length > MAX_IMPORTED_POINTS) {
+    throw new Error(`A figure cannot contain more than ${MAX_IMPORTED_POINTS} points.`);
+  }
+  return points.map((point) => ({
+    x: Math.round(Number(point?.x) || 0),
+    y: Math.round(Number(point?.y) || 0),
   }));
 }
 
 function normalizeImportedFigure(figure, index) {
-  if (!figure || typeof figure !== "object") return null;
+  if (!figure || typeof figure !== "object") {
+    return null;
+  }
 
   const type = String(figure.type || "").toUpperCase();
-  if (!IMPORTABLE_FIGURE_TYPES.includes(type)) return null;
-
-  const isValidColor = typeof figure.color === "string" && /^#[0-9a-f]{3,8}$/i.test(figure.color);
+  if (!IMPORTABLE_FIGURE_TYPES.includes(type)) {
+    return null;
+  }
 
   const normalizedFigure = {
     name: String(figure.name || `Figure ${index + 1}`),
-    type: type,
-    color: isValidColor ? figure.color : "#000000",
+    type,
+    color: isValidColor(figure.color) ? figure.color : "#000000",
     x: Math.round(Number(figure.x) || 0),
     y: Math.round(Number(figure.y) || 0),
-    size: Math.max(1, Math.round(Number(figure.size) || 50)),
+    size: Math.max(1, Math.round(Number(figure.size) || DEFAULT_FIGURE_SIZE)),
   };
 
   if (isStrokeFigure(normalizedFigure)) {
@@ -134,59 +146,91 @@ function normalizeImportedFigure(figure, index) {
   return normalizedFigure;
 }
 
-function applyImportedDrawingProperties(data) {
-  if (Array.isArray(data) || !data) return;
-
-  applyImportedDimension("width", data.width, inputCanvasWidth);
-  applyImportedDimension("height", data.height, inputCanvasHeight);
-
-  if (typeof data.name === "string" && form?.inputName) {
-    form.inputName.value = data.name;
-  }
-}
-
-function applyImportedDimension(property, value, input) {
-  value = Number(value);
-  if (!Number.isInteger(value) || value <= 0) return;
-
-  canvas[property] = value;
-  if (input) input.value = value;
+function isValidColor(color) {
+  return typeof color === "string"
+    && /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(color);
 }
 
 function applyImportedData(data) {
-  const list = Array.isArray(data) ? data : data?.figures;
-  if (!Array.isArray(list)) {
-    throw new Error("The JSON does not contain a list of figures.");
+  const figuresList = extractImportedFigures(data);
+  if (figuresList.length > MAX_IMPORTED_FIGURES) {
+    throw new Error(`A drawing cannot contain more than ${MAX_IMPORTED_FIGURES} figures.`);
+  }
+
+  const importedFigures = figuresList.map(normalizeImportedFigure).filter(Boolean);
+  const totalPoints = importedFigures.reduce(
+    (total, figure) => total + (figure.points?.length || 0),
+    0
+  );
+  if (totalPoints > MAX_TOTAL_IMPORTED_POINTS) {
+    throw new Error(`A drawing cannot contain more than ${MAX_TOTAL_IMPORTED_POINTS} points.`);
   }
 
   saveUndoStep();
 
-  figures = list.map(normalizeImportedFigure).filter(Boolean);
+  figures = importedFigures;
+  resetImportedInteractionState();
+  applyImportedDrawingProperties(data);
+
+  resizeCanvasDisplay();
+  applyViewTransform();
+  refreshEditorAndSave();
+
+  setSaveStatus(byId("saveStatus"), "Imported!");
+}
+
+function extractImportedFigures(data) {
+  const figuresList = Array.isArray(data) ? data : data?.figures;
+  if (!Array.isArray(figuresList)) {
+    throw new Error("The JSON does not contain a list of figures.");
+  }
+  return figuresList;
+}
+
+function resetImportedInteractionState() {
   selectedFigures = [];
   currentPointsFigure = null;
   currentFreehandFigure = null;
   isDrawing = false;
   isDragging = false;
+}
 
-  applyImportedDrawingProperties(data);
+function applyImportedDrawingProperties(data) {
+  if (Array.isArray(data) || !data) {
+    return;
+  }
 
-  resizeCanvasDisplay();
-  applyViewTransform();
-  redraw();
-  renderFigureList();
-  saveDrawing();
+  applyImportedDimension("width", data.width, inputCanvasWidth);
+  applyImportedDimension("height", data.height, inputCanvasHeight);
 
-  const saveStatus = document.getElementById("saveStatus");
-  if (saveStatus) saveStatus.textContent = "Imported!";
+  if (typeof data.name === "string" && inputName) {
+    inputName.value = data.name;
+  }
+}
+
+function applyImportedDimension(property, value, input) {
+  const dimension = Number(value);
+  if (!Number.isInteger(dimension) || dimension <= 0 || dimension > MAX_CANVAS_SIZE) {
+    return;
+  }
+
+  canvas[property] = dimension;
+  if (input) {
+    input.value = dimension;
+  }
 }
 
 function importJSON(file) {
+  if (file.size > MAX_IMPORT_FILE_BYTES) {
+    alert("Could not import JSON: the file is larger than 20 MB.");
+    return;
+  }
+
   const reader = new FileReader();
 
   reader.onload = () => {
     try {
-      const data = JSON.parse(String(reader.result));
-      applyImportedData(data);
+      applyImportedData(JSON.parse(String(reader.result)));
     } catch (error) {
       alert("Could not import JSON: " + error.message);
     }
