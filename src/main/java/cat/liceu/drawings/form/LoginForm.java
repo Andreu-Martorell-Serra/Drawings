@@ -10,7 +10,7 @@ public class LoginForm {
     private String username;
 
     @NotBlank(message = "Password is required.")
-    @Size(min = 5, max = 20, message = "Password must be between 5 and 20 characters.")
+    @Size(min = 5, max = 72, message = "Password must be between 5 and 72 characters.")
     private String password;
 
     public String getUsername() { return username; }

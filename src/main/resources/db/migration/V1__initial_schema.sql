@@ -1,10 +1,10 @@
-CREATE TABLE IF NOT EXISTS users (
+CREATE TABLE users (
     username VARCHAR(20) PRIMARY KEY NOT NULL,
     name VARCHAR(50) NOT NULL,
     password VARCHAR(255) NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS drawings (
+CREATE TABLE drawings (
     id VARCHAR(36) PRIMARY KEY NOT NULL,
     parent_id VARCHAR(36) NOT NULL,
     version_number INT NOT NULL DEFAULT 1,
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS drawings (
         ON DELETE CASCADE
 );
 
-CREATE TABLE IF NOT EXISTS drawing_shares (
+CREATE TABLE drawing_shares (
     parent_id VARCHAR(36) NOT NULL,
     username VARCHAR(20) NOT NULL,
     permission ENUM('READ', 'WRITE') NOT NULL,
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS drawing_shares (
         ON DELETE CASCADE
 );
 
-CREATE TABLE IF NOT EXISTS figures (
+CREATE TABLE figures (
     id VARCHAR(36) PRIMARY KEY NOT NULL,
     drawing_id VARCHAR(36) NOT NULL,
     order_index INT NOT NULL,
@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS figures (
     UNIQUE (drawing_id, order_index)
 );
 
-CREATE TABLE IF NOT EXISTS figure_points (
+CREATE TABLE figure_points (
     id BIGINT PRIMARY KEY NOT NULL AUTO_INCREMENT,
     figure_id VARCHAR(36) NOT NULL,
     order_index INT NOT NULL,

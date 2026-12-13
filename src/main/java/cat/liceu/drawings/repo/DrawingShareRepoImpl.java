@@ -1,6 +1,7 @@
 package cat.liceu.drawings.repo;
 
 import cat.liceu.drawings.dto.DrawingShareDTO;
+import cat.liceu.drawings.models.SharePermission;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -17,54 +18,63 @@ public class DrawingShareRepoImpl implements DrawingShareRepo {
 
     @Override
     public boolean canRead(String id, String username) {
-        if (id == null || username == null) return false;
-        Integer count = jdbcTemplate.queryForObject(
+        if (id == null || username == null) {
+            return false;
+        }
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
                 """
-                SELECT COUNT(*)
-                FROM drawings d
-                WHERE d.id = ?
-                  AND (
-                      (d.in_trash = FALSE AND (d.owner_username = ? OR d.is_public = TRUE))
-                      OR EXISTS (
-                          SELECT 1 FROM drawing_shares ds
-                          WHERE ds.parent_id = d.parent_id AND ds.username = ?
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM drawings d
+                    WHERE d.id = ?
+                      AND d.in_trash = FALSE
+                      AND (
+                          d.owner_username = ?
+                          OR d.is_public = TRUE
+                          OR EXISTS (
+                              SELECT 1 FROM drawing_shares ds
+                              WHERE ds.parent_id = d.parent_id AND ds.username = ?
+                          )
                       )
-                  )
+                )
                 """,
-                Integer.class, id, username, username
-        );
-        return count != null && count > 0;
+                Boolean.class,
+                id, username, username
+        ));
     }
 
     @Override
     public boolean canWrite(String id, String username) {
-        if (id == null || username == null) return false;
-        Integer count = jdbcTemplate.queryForObject(
+        if (id == null || username == null) {
+            return false;
+        }
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
                 """
-                SELECT COUNT(*)
-                FROM drawings d
-                WHERE d.id = ?
-                  AND d.in_trash = FALSE
-                  AND (
-                      d.owner_username = ?
-                      OR EXISTS (
-                          SELECT 1 FROM drawing_shares ds
-                          WHERE ds.parent_id = d.parent_id
-                            AND ds.username = ?
-                            AND ds.permission = 'WRITE'
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM drawings d
+                    WHERE d.id = ?
+                      AND d.in_trash = FALSE
+                      AND (
+                          d.owner_username = ?
+                          OR EXISTS (
+                              SELECT 1 FROM drawing_shares ds
+                              WHERE ds.parent_id = d.parent_id
+                                AND ds.username = ?
+                                AND ds.permission = 'WRITE'
+                          )
                       )
-                  )
+                )
                 """,
-                Integer.class, id, username, username
-        );
-        return count != null && count > 0;
+                Boolean.class,
+                id, username, username
+        ));
     }
 
     @Override
-    public int shareWithUser(String id, String ownerUsername, String username, String permission) {
-        if (id == null || ownerUsername == null || username == null) return 0;
-        if (!"READ".equals(permission) && !"WRITE".equals(permission)) {
-            throw new IllegalArgumentException("Permission must be READ or WRITE.");
+    public int share(String id, String ownerUsername, String username, SharePermission permission) {
+        if (id == null || ownerUsername == null || username == null || permission == null) {
+            return 0;
         }
         return jdbcTemplate.update(
                 """
@@ -74,13 +84,15 @@ public class DrawingShareRepoImpl implements DrawingShareRepo {
                 WHERE id = ? AND owner_username = ?
                 ON DUPLICATE KEY UPDATE permission = VALUES(permission)
                 """,
-                username, permission, id, ownerUsername
+                username, permission.name(), id, ownerUsername
         );
     }
 
     @Override
-    public int revokeShare(String id, String ownerUsername, String username) {
-        if (id == null || ownerUsername == null || username == null) return 0;
+    public int revoke(String id, String ownerUsername, String username) {
+        if (id == null || ownerUsername == null || username == null) {
+            return 0;
+        }
         return jdbcTemplate.update(
                 """
                 DELETE FROM drawing_shares
@@ -94,8 +106,10 @@ public class DrawingShareRepoImpl implements DrawingShareRepo {
     }
 
     @Override
-    public List<DrawingShareDTO> findSharesByOwnerUsername(String ownerUsername) {
-        if (ownerUsername == null) return List.of();
+    public List<DrawingShareDTO> findByOwner(String ownerUsername) {
+        if (ownerUsername == null) {
+            return List.of();
+        }
         return jdbcTemplate.query(
                 """
                 SELECT ds.parent_id, ds.username, ds.permission
@@ -104,10 +118,10 @@ public class DrawingShareRepoImpl implements DrawingShareRepo {
                 WHERE d.owner_username = ?
                 ORDER BY ds.parent_id, ds.username
                 """,
-                (rs, rowNum) -> new DrawingShareDTO(
-                        rs.getString("parent_id"),
-                        rs.getString("username"),
-                        rs.getString("permission")
+                (resultSet, rowNumber) -> new DrawingShareDTO(
+                        resultSet.getString("parent_id"),
+                        resultSet.getString("username"),
+                        resultSet.getString("permission")
                 ),
                 ownerUsername
         );
