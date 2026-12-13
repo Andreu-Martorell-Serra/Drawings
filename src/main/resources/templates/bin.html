@@ -14,12 +14,16 @@
         User: <strong th:text="${username}"></strong> |
         <a class="button" th:href="@{/drawings/history}">History</a> |
         <a class="button" th:href="@{/drawings/editor}">New drawing</a> |
-        <a th:href="@{/logout}">Log out</a>
+        <form class="logout-form" th:action="@{/logout}" method="post">
+          <button type="submit" class="link-button">Log out</button>
+        </form>
       </p>
     </header>
 
     <main class="history-panel" id="main-content">
       <h2>Deleted drawings</h2>
+      <p role="status" th:if="${message}" th:text="${message}"></p>
+      <p role="alert" th:if="${error}" th:text="${error}"></p>
       <p th:if="${#lists.isEmpty(trashDrawings)}">The trash is empty.</p>
       <ul class="drawing-list">
         <li th:each="drawing : ${trashDrawings}">

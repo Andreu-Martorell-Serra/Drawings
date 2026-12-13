@@ -14,7 +14,9 @@
         User: <strong th:text="${username}"></strong> |
         <a class="button" th:href="@{/drawings/editor}">New drawing</a> |
         <a class="button" th:href="@{/drawings/bin}">Trash</a> |
-        <a th:href="@{/logout}">Log out</a>
+        <form class="logout-form" th:action="@{/logout}" method="post">
+          <button type="submit" class="link-button">Log out</button>
+        </form>
       </p>
     </header>
 
