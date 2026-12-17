@@ -39,7 +39,7 @@ Compose creates a restricted MySQL user for the application; the root password i
 
 For an HTTPS deployment, set `SESSION_COOKIE_SECURE=true` in `.env` so browsers only send the session cookie over HTTPS. Keep it `false` for local HTTP development.
 
-Database changes are applied automatically with Flyway at startup. Existing non-empty databases are baselined at the initial schema version before later migrations run.
+Database migrations belong in `src/main/resources/db/migration` and are applied automatically with Flyway at startup. Existing non-empty databases are baselined at the initial schema version before later migrations run.
 
 ## Run locally with Maven
 

@@ -71,6 +71,9 @@ function startFreehandFigure(position) {
     name: `Stroke ${figures.length + 1}`,
     type: "FREEHAND",
     color: drawingColor(),
+    x: position.x,
+    y: position.y,
+    size: drawingSize(),
     points: [position],
   };
   figures.push(currentFreehandFigure);
@@ -84,6 +87,9 @@ function addPoint(position) {
       name: `Points ${figures.length + 1}`,
       type: "POINTS",
       color: drawingColor(),
+      x: position.x,
+      y: position.y,
+      size: drawingSize(),
       points: [],
     };
     figures.push(currentPointsFigure);
