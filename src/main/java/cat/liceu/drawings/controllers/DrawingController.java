@@ -5,6 +5,7 @@ import cat.liceu.drawings.exception.DrawingException;
 import cat.liceu.drawings.models.Drawing;
 import cat.liceu.drawings.service.DrawingService;
 import cat.liceu.drawings.web.SessionUser;
+import cat.liceu.drawings.web.DrawingEvents;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
@@ -20,6 +21,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.http.MediaType;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -36,10 +39,32 @@ public class DrawingController {
 
     private final DrawingService drawingService;
     private final SessionUser sessionUser;
+    private final DrawingEvents drawingEvents;
 
-    public DrawingController(DrawingService drawingService, SessionUser sessionUser) {
+    public DrawingController(DrawingService drawingService, SessionUser sessionUser, DrawingEvents drawingEvents) {
         this.drawingService = drawingService;
         this.sessionUser = sessionUser;
+        this.drawingEvents = drawingEvents;
+    }
+
+    @GetMapping(path = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter events(@RequestParam String id, HttpSession session) {
+        String username = sessionUser.require(session);
+        if (drawingService.getDrawingById(id, username) == null) {
+            throw new DrawingException("You do not have access to this drawing.");
+        }
+        return drawingEvents.subscribe(id);
+    }
+
+    @GetMapping("/data")
+    @ResponseBody
+    public Drawing data(@RequestParam String id, HttpSession session) {
+        String username = sessionUser.require(session);
+        Drawing drawing = drawingService.getDrawingById(id, username);
+        if (drawing == null) {
+            throw new DrawingException("You do not have access to this drawing.");
+        }
+        return drawing;
     }
 
     @GetMapping("/editor")
@@ -77,14 +102,17 @@ public class DrawingController {
     @ResponseBody
     public Drawing save(@Valid @RequestBody DrawingDTO request, HttpSession session) {
         String username = sessionUser.require(session);
-        return drawingService.saveDrawing(
+        Drawing saved = drawingService.saveDrawing(
                 request.getId(),
                 request.getName(),
                 username,
                 request.getFigures(),
                 request.getWidth(),
-                request.getHeight()
+                request.getHeight(),
+                request.getExpectedVersion()
         );
+        drawingEvents.publish(saved.getId());
+        return saved;
     }
 
     @PostMapping("/visibility")

@@ -11,6 +11,7 @@ function getDrawingData() {
       figures,
       width: canvas.width,
       height: canvas.height,
+      expectedVersion: inputExpectedVersion?.value ? Number(inputExpectedVersion.value) : null,
     },
   };
 }
@@ -54,7 +55,12 @@ async function saveCurrentDrawing() {
   }
 
   if (!response.ok) {
-    setSaveStatus(saveStatus, "Error saving.");
+    let message = "Error saving.";
+    try {
+      const errorBody = await response.json();
+      if (errorBody?.error) message = errorBody.error;
+    } catch {}
+    setSaveStatus(saveStatus, message);
     return false;
   }
 
@@ -98,6 +104,7 @@ function requestSave(dto) {
 function finishSave(savedDrawing, isNew, saveStatus) {
   addVersionToHistory(savedDrawing);
   inputDrawingId.value = savedDrawing.id;
+  inputExpectedVersion.value = savedDrawing.versionNumber || "";
   if (!inputName.value) {
     inputName.value = savedDrawing.name;
   }
@@ -106,6 +113,7 @@ function finishSave(savedDrawing, isNew, saveStatus) {
   if (isNew) {
     window.history.pushState({}, "", "/drawings/editor?id=" + savedDrawing.id);
   }
+  startDrawingRealtime();
 }
 
 function setSaveStatus(statusElement, message) {

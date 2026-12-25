@@ -1,17 +1,25 @@
 <!doctype html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="ca" xmlns:th="http://www.thymeleaf.org">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Sign up</title>
+    <title>Registra't</title>
     <link rel="stylesheet" th:href="@{/css/auth.css}" />
+    <script th:src="@{/js/i18n.js}" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
     <main class="auth-card" id="main-content">
       <p class="auth-brand">DRAWINGS</p>
-      <h1>Create an account</h1>
-      <p class="auth-intro">Sign up to save and share your drawings.</p>
+      <label>
+        <span data-i18n="language">Idioma</span>
+        <select data-language-select aria-label="Language">
+          <option value="ca" data-i18n="ca">Català</option>
+          <option value="en" data-i18n="en">English</option>
+        </select>
+      </label>
+      <h1 data-i18n="registerTitle">Crea un compte</h1>
+      <p class="auth-intro" data-i18n="registerIntro">Crea el teu espai per dibuixar i desar.</p>
 
       <form th:action="@{/register}" method="post" th:object="${registerForm}">
         <div class="auth-field">

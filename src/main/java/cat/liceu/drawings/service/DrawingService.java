@@ -44,6 +44,12 @@ public class DrawingService {
     @Transactional
     public Drawing saveDrawing(String id, String name, String username, List<GeometricFigure> figures,
                                int width, int height) {
+        return saveDrawing(id, name, username, figures, width, height, null);
+    }
+
+    @Transactional
+    public Drawing saveDrawing(String id, String name, String username, List<GeometricFigure> figures,
+                               int width, int height, Integer expectedVersion) {
         requireSignedIn(username);
         requireCanvasWithinLimits(width, height);
 
@@ -53,7 +59,7 @@ public class DrawingService {
         if (id == null || id.isBlank()) {
             return createDrawing(safeName, username, safeFigures, width, height);
         }
-        return createVersion(id, safeName, username, safeFigures, width, height);
+        return createVersion(id, safeName, username, safeFigures, width, height, expectedVersion);
     }
 
     @Transactional(readOnly = true)
@@ -167,8 +173,11 @@ public class DrawingService {
     }
 
     private Drawing createVersion(String id, String name, String username, List<GeometricFigure> figures,
-                                  int width, int height) {
+                                  int width, int height, Integer expectedVersion) {
         Drawing existing = accessService.requireWritable(id, username, "This drawing cannot be edited.");
+        if (expectedVersion != null && !expectedVersion.equals(existing.getVersionNumber())) {
+            throw new DrawingException("The drawing changed in another session. Reload and retry.");
+        }
         int nextVersion = drawingRepo.lockFamilyAndFindMaxVersion(existing.getParentId()) + 1;
 
         return persistVersion(

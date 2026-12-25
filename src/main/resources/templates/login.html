@@ -1,21 +1,29 @@
 <!doctype html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="ca" xmlns:th="http://www.thymeleaf.org">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Log in</title>
     <link rel="stylesheet" th:href="@{/css/auth.css}" />
+    <script th:src="@{/js/i18n.js}" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
     <main class="auth-card" id="main-content">
       <p class="auth-brand">DRAWINGS</p>
-      <h1>Log in</h1>
-      <p class="auth-intro">Access your drawings and keep creating.</p>
+      <label>
+        <span data-i18n="language">Idioma</span>
+        <select data-language-select aria-label="Language">
+          <option value="ca" data-i18n="ca">Català</option>
+          <option value="en" data-i18n="en">English</option>
+        </select>
+      </label>
+      <h1 data-i18n="loginTitle">Inicia sessió</h1>
+      <p class="auth-intro" data-i18n="loginIntro">Accedeix als teus dibuixos i continua creant.</p>
 
       <form th:action="@{/login}" method="post" th:object="${loginForm}">
         <div class="auth-field">
-          <label for="username">Username</label>
+          <label for="username" data-i18n="username">Nom d'usuari</label>
           <input type="text" th:field="*{username}" autocomplete="username" required
                  th:attr="aria-invalid=${#fields.hasErrors('username')},aria-describedby=${#fields.hasErrors('username') ? 'username-error' : null}" />
           <span
@@ -28,7 +36,7 @@
         </div>
 
         <div class="auth-field">
-          <label for="password">Password</label>
+          <label for="password" data-i18n="password">Contrasenya</label>
           <input
             type="password"
             th:field="*{password}"
@@ -45,11 +53,11 @@
           ></span>
         </div>
 
-        <button type="submit">Log in</button>
+        <button type="submit" data-i18n="logIn">Inicia sessió</button>
       </form>
 
       <p th:if="${message}" th:text="${message}" class="auth-error" role="alert"></p>
-      <p class="auth-footer">Don’t have an account? <a th:href="@{/register}">Sign up</a></p>
+      <p class="auth-footer"><span data-i18n="noAccount">No tens compte?</span> <a th:href="@{/register}" data-i18n="signUp">Registra't</a></p>
     </main>
   </body>
 </html>

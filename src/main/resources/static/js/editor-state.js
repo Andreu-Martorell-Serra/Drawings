@@ -33,6 +33,8 @@ const IMPORTABLE_FIGURE_TYPES = ["CIRCLE", "SQUARE", "TRIANGLE", "STAR", "FREEHA
 const CLIPBOARD_STORAGE_KEY = "drawings.clipboard";
 const RECENT_COLORS_STORAGE_KEY = "drawings.recentColors";
 const SAVE_API_URL = "/drawings/save";
+const EVENTS_API_URL = "/drawings/events";
+const DATA_API_URL = "/drawings/data";
 
 let figures = typeof initialFigures !== "undefined" && Array.isArray(initialFigures)
   ? initialFigures

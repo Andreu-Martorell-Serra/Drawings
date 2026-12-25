@@ -29,6 +29,8 @@ public class DrawingDTO {
     @Max(value = DrawingLimits.MAX_CANVAS_SIZE, message = "Canvas height is too large.")
     private int height = 750;
 
+    private Integer expectedVersion;
+
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
 
@@ -43,4 +45,7 @@ public class DrawingDTO {
 
     public int getHeight() { return height; }
     public void setHeight(int height) { this.height = height; }
+
+    public Integer getExpectedVersion() { return expectedVersion; }
+    public void setExpectedVersion(Integer expectedVersion) { this.expectedVersion = expectedVersion; }
 }

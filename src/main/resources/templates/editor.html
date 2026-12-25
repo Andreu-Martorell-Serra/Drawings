@@ -7,15 +7,23 @@
     <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}" />
     <meta name="_csrf_header" th:content="${_csrf != null ? _csrf.headerName : ''}" />
     <link rel="stylesheet" th:href="@{/css/style.css}" />
+    <script th:src="@{/js/i18n.js}" defer></script>
   </head>
   <body class="editor-page">
     <a class="skip-link" href="#canvas">Skip to drawing</a>
     <header>
-      <h1>Drawing Editor</h1>
+      <h1 data-i18n="editorTitle">Editor de dibuixos</h1>
       <p>
+        <label>
+          <span data-i18n="language">Idioma</span>
+          <select data-language-select aria-label="Language">
+            <option value="ca" data-i18n="ca">Català</option>
+            <option value="en" data-i18n="en">English</option>
+          </select>
+        </label>
         User: <strong th:text="${username}"></strong> |
-        <a class="button" th:href="@{/drawings/history}">History</a> |
-        <a class="button" th:href="@{/drawings/bin}">Trash</a> |
+        <a class="button" th:href="@{/drawings/history}" data-i18n="history">Historial</a> |
+        <a class="button" th:href="@{/drawings/bin}" data-i18n="bin">Paperera</a> |
         <button
           id="btnHelp"
           type="button"
@@ -25,14 +33,14 @@
           ❓ Help
         </button>
         <form class="logout-form" th:action="@{/logout}" method="post">
-          <button type="submit" class="link-button">Log out</button>
+          <button type="submit" class="link-button" data-i18n="logOut">Tanca sessió</button>
         </form>
       </p>
     </header>
 
     <form class="controls" id="drawingForm" th:if="${canEdit}">
       <div class="control-field control-name">
-        <label for="inputName">Drawing name:</label>
+        <label for="inputName" data-i18n="drawingName">Nom del dibuix:</label>
         <input
           type="text"
           id="inputName"
@@ -48,8 +56,14 @@
         name="inputDrawingId"
         th:value="${drawing != null ? drawing.id : ''}"
       />
+      <input
+        type="hidden"
+        id="inputExpectedVersion"
+        name="inputExpectedVersion"
+        th:value="${drawing != null ? drawing.versionNumber : ''}"
+      />
       <div class="control-field control-dimension">
-        <label for="inputCanvasWidth">Width:</label>
+        <label for="inputCanvasWidth" data-i18n="width">Amplada:</label>
         <input
           type="number"
           id="inputCanvasWidth"
@@ -62,7 +76,7 @@
         />
       </div>
       <div class="control-field control-dimension">
-        <label for="inputCanvasHeight">Height:</label>
+        <label for="inputCanvasHeight" data-i18n="height">Alçada:</label>
         <input
           type="number"
           id="inputCanvasHeight"
@@ -302,6 +316,7 @@
     <script th:src="@{/js/editor-figure-list.js}"></script>
     <script th:src="@{/js/editor-tools.js}"></script>
     <script th:src="@{/js/editor-persistence.js}"></script>
+    <script th:src="@{/js/editor-realtime.js}"></script>
     <script th:src="@{/js/editor-export.js}"></script>
     <script th:src="@{/js/editor-pointer.js}"></script>
     <script th:src="@{/js/editor-bindings.js}"></script>

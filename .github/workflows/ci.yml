@@ -21,3 +21,28 @@ jobs:
           cache: maven
       - name: Verify
         run: mvn --batch-mode --no-transfer-progress verify
+
+  dispatch-homelab:
+    name: Activar pipeline homelab
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Enviar repository_dispatch
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.HOMELAB_DISPATCH_TOKEN }}
+          script: |
+            await github.rest.repos.createDispatchEvent({
+              owner: 'Andreu-Martorell-Serra',
+              repo: 'homelab',
+              event_type: 'homelab-app-push',
+              client_payload: {
+                app: 'drawings',
+                ref: context.sha,
+                sha: context.sha,
+                source_repo: 'Andreu-Martorell-Serra/DRAWINGS'
+              }
+            });
