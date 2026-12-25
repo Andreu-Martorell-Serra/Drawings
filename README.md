@@ -12,6 +12,11 @@ A web application for creating, editing, and sharing geometric drawings. The int
 - Share drawings with read or write permissions, or make them public.
 - Import and export JSON files and export drawings as SVG.
 
+## Public deployment
+
+The public homelab deployment is available at
+[https://amartorells.duckdns.org/drawings/](https://amartorells.duckdns.org/drawings/).
+
 ## Requirements
 
 - Docker and Docker Compose to run the complete environment.
