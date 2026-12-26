@@ -191,16 +191,19 @@ header p {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 76px;
+  flex: 0 1 auto;
   min-width: 76px;
+  max-width: 240px;
   min-height: 34px;
-  padding: 0 4px;
+  padding: 4px 6px;
   border-radius: 6px;
   color: #64748b;
   font-size: 0.9rem;
   font-weight: 600;
+  line-height: 1.25;
   text-align: center;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .live-indicator {
@@ -824,6 +827,7 @@ body > hr {
 
   #saveStatus {
     flex: 1 1 100%;
+    max-width: 100%;
     order: 1;
     margin-top: 2px;
   }
