@@ -1,6 +1,6 @@
 # DRAWINGS
 
-A web application for creating, editing, and sharing geometric drawings. The interface is in English and the application is built with Java, Spring Boot, Thymeleaf, and MySQL.
+A web application for creating, editing, and sharing geometric drawings. The interface supports Catalan and English and the application is built with Java, Spring Boot, Thymeleaf, and MySQL.
 
 ## Features
 
@@ -8,7 +8,10 @@ A web application for creating, editing, and sharing geometric drawings. The int
 - Select, move, resize, reorder, copy, and paste figures; undo and redo changes.
 - Change colors, reuse recent colors, and pick colors from the canvas.
 - Zoom and pan around the canvas.
+- Pinch to zoom and pan with two fingers on touch screens; single-finger drawing remains available.
 - Save drawing versions, browse history, create copies, and restore drawings from the trash.
+- Synchronize the latest drawing version between authorized sessions with authenticated SSE and keep-alive heartbeats.
+- Detect concurrent edits and keep local changes available when a newer version must be loaded.
 - Share drawings with read or write permissions, or make them public.
 - Import and export JSON files and export drawings as SVG.
 

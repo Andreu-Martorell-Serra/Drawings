@@ -44,13 +44,14 @@ function createLayerButtons(figure) {
     layerButtons.appendChild(button);
   });
 
+  const deleteLabel = window.drawingsI18n?.t("deleteFigure") || "Delete figure";
   const deleteButton = createLayerControl(
     "figure-delete-button",
     "🗑️",
-    "Delete figure",
+    deleteLabel,
     () => deleteFigure(figure)
   );
-  deleteButton.setAttribute("aria-label", `Delete figure ${figure.name}`);
+  deleteButton.setAttribute("aria-label", `${deleteLabel} ${figure.name}`);
 
   return [layerButtons, deleteButton];
 }
@@ -81,7 +82,7 @@ function createDragHandle(figure, index, item) {
   handle.className = "drag-handle";
   handle.textContent = "⠿";
   handle.draggable = true;
-  handle.title = "Drag to change layer";
+  handle.title = window.drawingsI18n?.t("dragToChangeLayer") || "Drag to change layer";
   handle.setAttribute("aria-label", `Reorder ${figure.name}`);
 
   handle.addEventListener("dragstart", (event) => {
@@ -97,7 +98,8 @@ function createDragHandle(figure, index, item) {
 function createThumbnail(figure) {
   const thumbnail = document.createElement("canvas");
   thumbnail.className = "figure-thumb";
-  thumbnail.title = `Thumbnail of ${figure.name}`;
+  thumbnail.title = window.drawingsI18n?.t("thumbnailOf", { name: figure.name })
+    || `Thumbnail of ${figure.name}`;
   thumbnail.setAttribute("aria-hidden", "true");
   renderThumbnail(figure, thumbnail);
   return thumbnail;
@@ -107,7 +109,7 @@ function createNameInput(figure, selected) {
   const input = document.createElement("input");
   input.type = "text";
   input.value = figure.name;
-  input.setAttribute("aria-label", `Name of figure ${figure.name}`);
+  input.setAttribute("aria-label", `${window.drawingsI18n?.t("figureName") || "Name of figure"} ${figure.name}`);
   input.readOnly = !form;
   applySelectionInputStyle(input, selected);
 
@@ -164,7 +166,7 @@ function renderFigureList() {
   for (let index = figures.length - 1; index >= 0; index--) {
     const figure = figures[index];
     if (!figure.name) {
-      figure.name = `Figure ${index + 1}`;
+      figure.name = window.drawingsI18n?.t("figureNumber", { index: index + 1 }) || `Figure ${index + 1}`;
     }
     figureList.appendChild(createLayerElement(figure, index));
   }

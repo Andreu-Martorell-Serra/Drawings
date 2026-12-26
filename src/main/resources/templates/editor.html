@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="ca" xmlns:th="http://www.thymeleaf.org">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Drawing Editor</title>
+    <title data-i18n="editorTitle">Editor de dibuixos</title>
     <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}" />
     <meta name="_csrf_header" th:content="${_csrf != null ? _csrf.headerName : ''}" />
     <link rel="stylesheet" th:href="@{/css/style.css}" />
     <script th:src="@{/js/i18n.js}" defer></script>
   </head>
   <body class="editor-page">
-    <a class="skip-link" href="#canvas">Skip to drawing</a>
+    <a class="skip-link" href="#canvas" data-i18n="skipDrawing">Ves al dibuix</a>
     <header>
       <h1 data-i18n="editorTitle">Editor de dibuixos</h1>
       <p>
@@ -21,7 +21,7 @@
             <option value="en" data-i18n="en">English</option>
           </select>
         </label>
-        User: <strong th:text="${username}"></strong> |
+        <span data-i18n="user">Usuari:</span> <strong th:text="${username}"></strong> |
         <a class="button" th:href="@{/drawings/history}" data-i18n="history">Historial</a> |
         <a class="button" th:href="@{/drawings/bin}" data-i18n="bin">Paperera</a> |
         <button
@@ -29,15 +29,33 @@
           type="button"
           class="button"
           title="Keyboard shortcuts help (?)"
+          data-i18n="help"
+          data-i18n-title="helpTooltip"
         >
-          ❓ Help
+          ❓ Ajuda
         </button>
+        <span id="liveStatus" class="live-indicator" data-state="connecting" role="status" aria-live="polite" aria-label="Estat de sincronització">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span id="liveStatusText">Reconnectant…</span>
+        </span>
         <form class="logout-form" th:action="@{/logout}" method="post">
           <button type="submit" class="link-button" data-i18n="logOut">Tanca sessió</button>
         </form>
       </p>
     </header>
 
+    <input
+      type="hidden"
+      id="inputDrawingId"
+      name="inputDrawingId"
+      th:value="${drawing != null ? drawing.id : ''}"
+    />
+    <input
+      type="hidden"
+      id="inputExpectedVersion"
+      name="inputExpectedVersion"
+      th:value="${drawing != null ? drawing.versionNumber : ''}"
+    />
     <form class="controls" id="drawingForm" th:if="${canEdit}">
       <div class="control-field control-name">
         <label for="inputName" data-i18n="drawingName">Nom del dibuix:</label>
@@ -46,22 +64,11 @@
           id="inputName"
           name="inputName"
           maxlength="255"
-          placeholder="Drawing name..."
+          placeholder="Nom del dibuix…"
+          data-i18n-placeholder="drawingNamePlaceholder"
           th:value="${drawing != null ? drawing.name : ''}"
         />
       </div>
-      <input
-        type="hidden"
-        id="inputDrawingId"
-        name="inputDrawingId"
-        th:value="${drawing != null ? drawing.id : ''}"
-      />
-      <input
-        type="hidden"
-        id="inputExpectedVersion"
-        name="inputExpectedVersion"
-        th:value="${drawing != null ? drawing.versionNumber : ''}"
-      />
       <div class="control-field control-dimension">
         <label for="inputCanvasWidth" data-i18n="width">Amplada:</label>
         <input
@@ -90,36 +97,40 @@
       </div>
       <div class="control-actions">
         <div class="action-group panel-toggle-actions">
-          <button id="btnToggleTools" class="panel-toggle" type="button" data-panel-label="Tools" aria-controls="toolsPanel" aria-expanded="true" aria-pressed="true">
-            Tools: visible
+          <button id="btnToggleTools" class="panel-toggle" type="button" data-panel-i18n="tools" aria-controls="toolsPanel" aria-expanded="true" aria-pressed="true">
+            Eines: visibles
           </button>
-          <button id="btnToggleFigures" class="panel-toggle" type="button" data-panel-label="Figures" aria-controls="figuresPanel" aria-expanded="false" aria-pressed="false">
-            Figures: hidden
+          <button id="btnToggleFigures" class="panel-toggle" type="button" data-panel-i18n="figures" aria-controls="figuresPanel" aria-expanded="false" aria-pressed="false">
+            Figures: amagades
           </button>
-          <button id="btnToggleVersions" class="panel-toggle" type="button" data-panel-label="Versions" aria-controls="versionPanel" aria-expanded="false" aria-pressed="false">
-            Versions: hidden
+          <button id="btnToggleVersions" class="panel-toggle" type="button" data-panel-i18n="versions" aria-controls="versionPanel" aria-expanded="false" aria-pressed="false">
+            Versions: amagades
           </button>
         </div>
         <span class="panel-toggle-separator" aria-hidden="true">|</span>
         <div class="action-group history-actions">
-          <button id="btnSave" type="submit">💾 Save now</button>
-          <button id="btnUndo" type="button">↩️ Undo</button>
-          <button id="btnRedo" type="button">↪️ Redo</button>
+          <button id="btnSave" type="submit" data-i18n="saveNow">💾 Desa ara</button>
+          <button id="btnUndo" type="button" data-i18n="undo">↩️ Desfés</button>
+          <button id="btnRedo" type="button" data-i18n="redo">↪️ Refés</button>
           <span id="saveStatus" role="status" aria-live="polite" aria-atomic="true"></span>
+          <button id="btnReloadRemote" type="button" data-i18n="reloadRemote" hidden>
+            Carrega la versió més recent (descarta els canvis locals)
+          </button>
         </div>
         <span class="panel-toggle-separator" aria-hidden="true">|</span>
         <div class="action-group zoom-actions">
-          <button id="btnZoomOut" type="button" title="Zoom out" aria-label="Zoom out">
+          <button id="btnZoomOut" type="button" title="Allunya" aria-label="Allunya" data-i18n-title="zoomOut" data-i18n-aria-label="zoomOut">
             ➖
           </button>
           <span id="zoomLevel" class="zoom-level" aria-live="polite">100%</span>
-          <button id="btnZoomIn" type="button" title="Zoom in" aria-label="Zoom in">
+          <button id="btnZoomIn" type="button" title="Apropa" aria-label="Apropa" data-i18n-title="zoomIn" data-i18n-aria-label="zoomIn">
             ➕
           </button>
           <button
             id="btnZoomReset"
             type="button"
-            title="Reset zoom and position"
+            title="Restableix el zoom i la posició"
+            data-i18n-title="resetZoom"
           >
             1:1
           </button>
@@ -132,41 +143,44 @@
 
     <div class="editor-layout">
       <section class="sidebar" id="toolsPanel" th:if="${canEdit}">
-        <h3 class="panel-title">Tools and options</h3>
-        <h3>Add a figure</h3>
+        <h3 class="panel-title" data-i18n="toolsAndOptions">Eines i opcions</h3>
+        <h3 data-i18n="addFigure">Afegeix una figura</h3>
         <div class="tool-buttons">
-          <button id="btnSelect" title="Select and drag figures (marquee selection)">
-            🖱️ Select
+        <button id="btnSelect" title="Selecciona i arrossega figures o fes una selecció rectangular" data-i18n-title="selectTitle" data-i18n="select">
+          🖱️ Selecciona
           </button>
-          <button id="btnPan" title="Pan the canvas (or use the middle mouse button)">
-            ✋ Pan
+        <button id="btnPan" title="Desplaça el canvas (o fes servir el botó central del ratolí)" data-i18n-title="panTitle" data-i18n="pan">
+          ✋ Desplaça
           </button>
-          <button id="btnAddCircle">🔵 Circle</button>
-          <button id="btnAddSquare">🟦 Square</button>
-          <button id="btnAddTriangle">🔺 Triangle</button>
-          <button id="btnAddStar">⭐ Star</button>
-          <button id="btnAddFreehand">✏️ Freehand</button>
-          <button id="btnAddPoints">📏 Points</button>
+        <button id="btnAddCircle" data-i18n="circle">🔵 Cercle</button>
+        <button id="btnAddSquare" data-i18n="square">🟦 Quadrat</button>
+        <button id="btnAddTriangle" data-i18n="triangle">🔺 Triangle</button>
+        <button id="btnAddStar" data-i18n="star">⭐ Estrella</button>
+        <button id="btnAddFreehand" data-i18n="freehand">✏️ Mà alçada</button>
+        <button id="btnAddPoints" data-i18n="points">📏 Punts</button>
         </div>
         <div class="sidebar-field">
-          <label for="inputColor">Color:</label>
+        <label for="inputColor" data-i18n="color">Color:</label>
           <input type="color" id="inputColor" value="#0000ff" />
           <div
             id="recentColors"
             class="recent-colors"
-            aria-label="Recent colors"
+            aria-label="Colors recents"
             role="group"
+            data-i18n-aria-label="recentColors"
           ></div>
           <button
             id="btnEyedropper"
             type="button"
-            title="Pick a color from a figure on the canvas"
+            title="Tria un color d'una figura del canvas"
+            data-i18n-title="eyedropperTitle"
+            data-i18n="eyedropper"
           >
-            🧪 Eyedropper
+            🧪 Compta-gotes
           </button>
         </div>
         <div class="sidebar-field">
-          <label for="inputSize">Size:</label>
+          <label for="inputSize" data-i18n="size">Mida:</label>
           <input
             type="number"
             id="inputSize"
@@ -175,35 +189,37 @@
             value="50"
           />
         </div>
-        <h3>Edit figures</h3>
+        <h3 data-i18n="editFigures">Edita les figures</h3>
         <div class="tool-buttons">
-          <button id="btnCopy" type="button" title="Copy selection (Ctrl+C)">
-            📋 Copy
+          <button id="btnCopy" type="button" title="Copy selection (Ctrl+C)" data-i18n-title="copyHelp" data-i18n="copy">
+            📋 Copia
           </button>
-          <button id="btnCut" type="button" title="Cut selection (Ctrl+X)">
-            ✂️ Cut
+          <button id="btnCut" type="button" title="Cut selection (Ctrl+X)" data-i18n-title="cutHelp" data-i18n="cut">
+            ✂️ Retalla
           </button>
-          <button id="btnPaste" type="button" title="Paste (Ctrl+V)">
-            📥 Paste
+          <button id="btnPaste" type="button" title="Paste (Ctrl+V)" data-i18n-title="pasteHelp" data-i18n="paste">
+            📥 Enganxa
           </button>
           <button
             id="btnDuplicate"
             type="button"
             title="Duplicate selection (Ctrl+D)"
+            data-i18n-title="duplicateHelp"
+            data-i18n="duplicate"
           >
-            ⧉ Duplicate
+            ⧉ Duplica
           </button>
         </div>
-        <h3>Files</h3>
+        <h3 data-i18n="files">Fitxers</h3>
         <div class="tool-buttons">
-          <button id="btnExportSvg" type="button" title="Export drawing as SVG">
-            ⬇️ Export SVG
+          <button id="btnExportSvg" type="button" title="Export drawing as SVG" data-i18n-title="exportSvg" data-i18n="exportSvg">
+            ⬇️ Exporta SVG
           </button>
-          <button id="btnExportJson" type="button" title="Export drawing as JSON">
-            ⬇️ Export JSON
+          <button id="btnExportJson" type="button" title="Export drawing as JSON" data-i18n-title="exportJson" data-i18n="exportJson">
+            ⬇️ Exporta JSON
           </button>
-          <button id="btnImportJson" type="button" title="Import figures from a JSON file">
-            ⬆️ Import JSON
+          <button id="btnImportJson" type="button" title="Import figures from a JSON file" data-i18n-title="importJson" data-i18n="importJson">
+            ⬆️ Importa JSON
           </button>
           <input
             id="importJsonFile"
@@ -212,27 +228,28 @@
             hidden
           />
         </div>
-        <button id="btnDeleteSelected" class="destructive-button" type="button">
-          🗑️ Delete selected
+        <button id="btnDeleteSelected" class="destructive-button" type="button" data-i18n="deleteSelected">
+          🗑️ Suprimeix la selecció
         </button>
-        <button id="btnDeleteAll" class="destructive-button" type="button">
-          🗑️ Clear all
+        <button id="btnDeleteAll" class="destructive-button" type="button" data-i18n="deleteAll">
+          🗑️ Esborra-ho tot
         </button>
       </section>
 
       <main class="canvas-wrap">
-        <p th:if="${!canEdit}">This drawing is read-only.</p>
+        <p th:if="${!canEdit}" data-i18n="readOnly">Aquest dibuix és només de lectura.</p>
         <canvas
           id="canvas"
           th:width="${drawing != null ? drawing.width : 1200}"
           th:height="${drawing != null ? drawing.height : 750}"
           role="img"
           tabindex="0"
-          aria-label="Drawing area. Select figures from the list or use the tools."
+          aria-label="Àrea de dibuix. Selecciona figures de la llista o fes servir les eines."
+          data-i18n-aria-label="skipDrawingArea"
           aria-describedby="canvasHelp"
         ></canvas>
-        <p id="canvasHelp" class="visually-hidden">
-          Use the figure list to select figures with the keyboard. Arrow keys move the selection; Shift plus an arrow moves it ten pixels.
+        <p id="canvasHelp" class="visually-hidden" data-i18n="canvasHelp">
+          Fes servir la llista de figures amb el teclat. Les fletxes mouen la selecció; amb Majúscules es mou deu píxels.
         </p>
       </main>
 
@@ -241,11 +258,11 @@
         id="figuresPanel"
         th:classappend="${canEdit ? 'panel-hidden' : ''}"
       >
-        <h3 class="panel-title">Figures</h3>
-        <p class="panel-hint">
-          The top item is the frontmost figure. Drag ⠿ to change its layer.
+        <h3 class="panel-title" data-i18n="figures">Figures</h3>
+        <p class="panel-hint" data-i18n="topFigureHint">
+          La figura superior és la que està al davant. Arrossega ⠿ per canviar-ne la capa.
         </p>
-        <ul id="figureList" class="figure-list" aria-label="Drawing figures"></ul>
+        <ul id="figureList" class="figure-list" aria-label="Figures del dibuix" data-i18n-aria-label="figures"></ul>
       </section>
 
       <section
@@ -253,7 +270,7 @@
         id="versionPanel"
         th:classappend="${canEdit ? 'panel-hidden' : ''}"
       >
-        <h3 class="panel-title">Drawing versions</h3>
+        <h3 class="panel-title" data-i18n="drawingVersions">Versions del dibuix</h3>
         <ul id="versionList" class="version-list">
           <li th:each="version : ${versions}">
             <a
@@ -279,28 +296,28 @@
     </script>
 
     <dialog id="helpDialog" class="help-dialog" aria-labelledby="helpTitle">
-      <h2 id="helpTitle">Keyboard shortcuts</h2>
+      <h2 id="helpTitle" data-i18n="helpTitle">Dreceres de teclat</h2>
       <dl class="shortcut-list">
-        <div><dt><kbd>Del</kbd> / <kbd>Backspace</kbd></dt><dd>Delete selected figures</dd></div>
-        <div><dt><kbd>Ctrl</kbd>+<kbd>C</kbd></dt><dd>Copy selection</dd></div>
-        <div><dt><kbd>Ctrl</kbd>+<kbd>X</kbd></dt><dd>Cut selection</dd></div>
-        <div><dt><kbd>Ctrl</kbd>+<kbd>V</kbd></dt><dd>Paste</dd></div>
-        <div><dt><kbd>Ctrl</kbd>+<kbd>D</kbd></dt><dd>Duplicate selection</dd></div>
-        <div><dt><kbd>Ctrl</kbd>+<kbd>Z</kbd></dt><dd>Undo</dd></div>
-        <div><dt><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></dt><dd>Redo</dd></div>
-        <div><dt><kbd>Ctrl</kbd>+<kbd>A</kbd></dt><dd>Select all figures</dd></div>
-        <div><dt><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></dt><dd>Move selection 1 px (<kbd>Shift</kbd> for 10 px)</dd></div>
-        <div><dt><kbd>Ctrl</kbd>/<kbd>Cmd</kbd>/<kbd>Shift</kbd>+click</dt><dd>Add or remove a figure from the selection</dd></div>
-        <div><dt>Drag a selected figure</dt><dd>Move it</dd></div>
-        <div><dt>Drag a selection corner</dt><dd>Resize the selected figure or group</dd></div>
-        <div><dt>Drag with Select</dt><dd>Marquee selection</dd></div>
-        <div><dt>Mouse wheel</dt><dd>Zoom the canvas</dd></div>
-        <div><dt>Pan tool / middle mouse button</dt><dd>Pan the canvas</dd></div>
-        <div><dt><kbd>?</kbd></dt><dd>Open or close this help</dd></div>
-        <div><dt><kbd>Esc</kbd></dt><dd>Cancel the tool or close help</dd></div>
+        <div><dt><kbd>Del</kbd> / <kbd>Backspace</kbd></dt><dd data-i18n="deleteSelectedHelp">Suprimeix les figures seleccionades</dd></div>
+        <div><dt><kbd>Ctrl</kbd>+<kbd>C</kbd></dt><dd data-i18n="copyHelp">Copia la selecció</dd></div>
+        <div><dt><kbd>Ctrl</kbd>+<kbd>X</kbd></dt><dd data-i18n="cutHelp">Retalla la selecció</dd></div>
+        <div><dt><kbd>Ctrl</kbd>+<kbd>V</kbd></dt><dd data-i18n="pasteHelp">Enganxa</dd></div>
+        <div><dt><kbd>Ctrl</kbd>+<kbd>D</kbd></dt><dd data-i18n="duplicateHelp">Duplica la selecció</dd></div>
+        <div><dt><kbd>Ctrl</kbd>+<kbd>Z</kbd></dt><dd data-i18n="undoHelp">Desfés</dd></div>
+        <div><dt><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></dt><dd data-i18n="redoHelp">Refés</dd></div>
+        <div><dt><kbd>Ctrl</kbd>+<kbd>A</kbd></dt><dd data-i18n="selectAllHelp">Selecciona totes les figures</dd></div>
+        <div><dt><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></dt><dd data-i18n="moveHelp">Mou la selecció 1 px (Majúscules per moure-la 10 px)</dd></div>
+        <div><dt><kbd>Ctrl</kbd>/<kbd>Cmd</kbd>/<kbd>Shift</kbd>+click</dt><dd data-i18n="multiSelectHelp">Ctrl/Cmd/Majúscules + clic: afegeix o treu figures de la selecció</dd></div>
+        <div><dt>Drag a selected figure</dt><dd data-i18n="dragSelectedHelp">Arrossega una figura seleccionada per moure-la</dd></div>
+        <div><dt>Drag a selection corner</dt><dd data-i18n="resizeHelp">Arrossega una cantonada per canviar la mida de la figura o del grup</dd></div>
+        <div><dt>Drag with Select</dt><dd data-i18n="marqueeHelp">Arrossega amb l'eina de selecció per fer una selecció rectangular</dd></div>
+        <div><dt>Mouse wheel</dt><dd data-i18n="wheelZoomHelp">Roda del ratolí: apropa o allunya el canvas</dd></div>
+        <div><dt>Pan tool / middle mouse button</dt><dd data-i18n="panHelp">Eina de desplaçament o botó central del ratolí</dd></div>
+        <div><dt><kbd>?</kbd></dt><dd data-i18n="openHelp">Obre o tanca aquesta ajuda</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd data-i18n="escapeHelp">Cancel·la l'eina o tanca l'ajuda</dd></div>
       </dl>
       <form method="dialog">
-        <button id="btnCloseHelp" type="submit">Close</button>
+        <button id="btnCloseHelp" type="submit" data-i18n="close">Tanca</button>
       </form>
     </dialog>
 

@@ -41,6 +41,7 @@ public class AuthenticationInterceptor implements HandlerInterceptor {
     private boolean expectsJson(HttpServletRequest request) {
         String accept = request.getHeader(HttpHeaders.ACCEPT);
         return (accept != null && accept.contains(MediaType.APPLICATION_JSON_VALUE))
+                || (accept != null && accept.contains(MediaType.TEXT_EVENT_STREAM_VALUE))
                 || request.getRequestURI().endsWith("/save");
     }
 }

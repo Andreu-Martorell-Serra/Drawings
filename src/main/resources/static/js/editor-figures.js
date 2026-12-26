@@ -94,7 +94,7 @@ function insertCopies(source, offset) {
   const copies = cloneData(source);
   copies.forEach((figure) => {
     applyDisplacement(figure, offset, offset);
-    figure.name = `Copy of ${figure.name || "figure"}`;
+    figure.name = `${window.drawingsI18n?.t("copyOf") || "Copy of"} ${figure.name || "figure"}`;
   });
 
   figures = figures.concat(copies);

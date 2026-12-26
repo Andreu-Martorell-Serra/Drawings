@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Drawing history</title>
+    <title data-i18n="historyTitle">Historial de dibuixos</title>
     <link rel="stylesheet" th:href="@{/css/style.css}" />
     <script th:src="@{/js/i18n.js}" defer></script>
   </head>
@@ -15,15 +15,15 @@
         <option value="en" data-i18n="en">English</option>
       </select>
     </label>
-    <a class="skip-link" href="#main-content">Skip to content</a>
+    <a class="skip-link" href="#main-content" data-i18n="skipContent">Ves al contingut</a>
     <header>
-      <h1>Drawing history</h1>
+      <h1 data-i18n="historyTitle">Historial de dibuixos</h1>
       <p>
-        User: <strong th:text="${username}"></strong> |
-        <a class="button" th:href="@{/drawings/editor}">New drawing</a> |
-        <a class="button" th:href="@{/drawings/bin}">Trash</a> |
+        <span data-i18n="user">Usuari:</span> <strong th:text="${username}"></strong> |
+        <a class="button" th:href="@{/drawings/editor}" data-i18n="newDrawing">Dibuix nou</a> |
+        <a class="button" th:href="@{/drawings/bin}" data-i18n="bin">Paperera</a> |
         <form class="logout-form" th:action="@{/logout}" method="post">
-          <button type="submit" class="link-button">Log out</button>
+          <button type="submit" class="link-button" data-i18n="logOut">Tanca sessió</button>
         </form>
       </p>
     </header>
@@ -33,89 +33,93 @@
       <p role="alert" th:if="${error}" th:text="${error}"></p>
 
       <section class="history-panel">
-      <h2>My drawings</h2>
+      <h2 data-i18n="myDrawings">Els meus dibuixos</h2>
       <p th:if="${#lists.isEmpty(myDrawings)}">
-        You have not saved any drawings yet.
+        <span data-i18n="noSavedDrawings">Encara no has desat cap dibuix.</span>
       </p>
       <ul class="drawing-list">
         <li th:each="drawing : ${myDrawings}">
           <strong th:text="${drawing.name}"></strong>
-          <span class="visibility-badge" th:if="${drawing.public}">Public</span>
-          <span class="visibility-badge is-private" th:unless="${drawing.public}">Private</span>
+          <span class="visibility-badge" th:if="${drawing.public}" data-i18n="public">Públic</span>
+          <span class="visibility-badge is-private" th:unless="${drawing.public}" data-i18n="private">Privat</span>
           <div class="shared-users" th:with="shares=${sharedUsersByDrawing.?[parentId == #root.drawing.parentId]}">
-            <strong>Shared with:</strong>
-            <span th:if="${#lists.isEmpty(shares)}">Nobody</span>
+            <strong data-i18n="sharedWith">Compartit amb:</strong>
+            <span th:if="${#lists.isEmpty(shares)}" data-i18n="nobody">Ningú</span>
             <ul class="shared-user-list" th:unless="${#lists.isEmpty(shares)}">
               <li th:each="share : ${shares}">
                 <span th:text="${share.username}"></span>
                 <span
                         class="permission-badge"
-                        th:text="${share.permission == 'READ'} ? 'Read' : 'Write'"
+                        th:attr="data-i18n=${share.permission == 'READ'} ? 'read' : 'write'"
+                        th:text="${share.permission == 'READ'} ? 'Lectura' : 'Escriptura'"
                 ></span>
               </li>
             </ul>
           </div>
           <span
-            >Figures: <strong th:text="${#lists.size(drawing.figures)}"></strong
+            ><span data-i18n="figureCount">Figures:</span> <strong th:text="${#lists.size(drawing.figures)}"></strong
           ></span>
-          <span>Created: <span th:text="${drawing.createdAt}"></span></span>
-          <span>Updated: <span th:text="${drawing.updatedAt}"></span></span>
+          <span><span data-i18n="created">Creat:</span> <span th:text="${drawing.createdAt}"></span></span>
+          <span><span data-i18n="updated">Actualitzat:</span> <span th:text="${drawing.updatedAt}"></span></span>
           <div class="drawing-actions">
-            <a class="button" th:href="@{/drawings/editor(id=${drawing.id})}">Edit</a>
+            <a class="button" th:href="@{/drawings/editor(id=${drawing.id})}" data-i18n="edit">Edita</a>
             <form th:action="@{/drawings/visibility}" method="post">
               <input type="hidden" name="id" th:value="${drawing.id}" />
               <input type="hidden" name="isPublic" th:value="${!drawing.public}" />
-              <button type="submit" th:text="${drawing.public} ? 'Make private' : 'Make public'"></button>
+              <button type="submit" th:attr="data-i18n=${drawing.public} ? 'makePrivate' : 'makePublic'"
+                      th:text="${drawing.public} ? 'Fes privat' : 'Fes públic'"></button>
             </form>
             <form class="share-form" th:action="@{/drawings/share}" method="post">
               <input type="hidden" name="id" th:value="${drawing.id}" />
-              <label class="visually-hidden" th:for="|share-user-${drawing.id}|">Username to share with</label>
+              <label class="visually-hidden" th:for="|share-user-${drawing.id}|" data-i18n="usernameToShare">Nom d'usuari amb qui compartir</label>
               <input
                 th:id="|share-user-${drawing.id}|"
                 type="text"
                 name="username"
-                placeholder="Username"
+                placeholder="Nom d'usuari"
+                data-i18n-placeholder="shareUsername"
                 maxlength="20"
                 autocomplete="off"
                 required
               />
-              <label class="visually-hidden" th:for="|share-permission-${drawing.id}|">Permission</label>
+              <label class="visually-hidden" th:for="|share-permission-${drawing.id}|" data-i18n="permission">Permís</label>
               <select th:id="|share-permission-${drawing.id}|" name="permission">
-                <option value="READ">Read</option>
-                <option value="WRITE">Write</option>
+                <option value="READ" data-i18n="read">Lectura</option>
+                <option value="WRITE" data-i18n="write">Escriptura</option>
               </select>
-              <button type="submit">Share</button>
+              <button type="submit" data-i18n="share">Comparteix</button>
             </form>
             <form
               class="share-form"
               th:action="@{/drawings/revoke-share}"
               method="post"
-              onsubmit="return confirm('Revoke this user’s access?')"
+              data-confirm-i18n="revokeConfirm"
             >
               <input type="hidden" name="id" th:value="${drawing.id}" />
-              <label class="visually-hidden" th:for="|revoke-user-${drawing.id}|">Username to revoke access from</label>
+              <label class="visually-hidden" th:for="|revoke-user-${drawing.id}|" data-i18n="usernameToRevoke">Nom d'usuari a qui revocar l'accés</label>
               <input
                 th:id="|revoke-user-${drawing.id}|"
                 type="text"
                 name="username"
-                placeholder="Username to revoke"
+                placeholder="Nom d'usuari a qui revocar"
+                data-i18n-placeholder="usernameToRevokePlaceholder"
                 maxlength="20"
                 autocomplete="off"
                 required
               />
-              <button type="submit">Revoke access</button>
+              <button type="submit" data-i18n="revokeAccess">Revoca l'accés</button>
             </form>
             <form th:action="@{/drawings/copy}" method="post">
               <input type="hidden" name="id" th:value="${drawing.id}" />
-              <button type="submit">Make a copy</button>
+              <button type="submit" data-i18n="makeCopy">Fes-ne una còpia</button>
             </form>
             <form
               th:action="@{/drawings/delete}"
               method="post"
-              onsubmit="return confirm('Move this drawing to the trash?')"
+              data-confirm-i18n="moveToTrashConfirm"
             >
               <input type="hidden" name="id" th:value="${drawing.id}" />
-              <button type="submit">Move to trash</button>
+              <button type="submit" data-i18n="moveToTrash">Mou a la paperera</button>
             </form>
           </div>
         </li>
@@ -123,26 +127,26 @@
       </section>
 
       <section class="history-panel">
-      <h2>Other drawings</h2>
+      <h2 data-i18n="otherDrawings">Altres dibuixos</h2>
       <p th:if="${#lists.isEmpty(othersDrawings)}">
-        There are no drawings from other users.
+        <span data-i18n="noOtherDrawings">No hi ha dibuixos d'altres usuaris.</span>
       </p>
       <ul class="drawing-list">
         <li th:each="drawing : ${othersDrawings}">
           <strong th:text="${drawing.name}"></strong>
-          <span>by <span th:text="${drawing.ownerUsername}"></span></span>
-          <span class="visibility-badge" th:if="${drawing.public}">Public</span>
-          <span class="visibility-badge is-private" th:unless="${drawing.public}">Not public</span>
+          <span><span data-i18n="by">de</span> <span th:text="${drawing.ownerUsername}"></span></span>
+          <span class="visibility-badge" th:if="${drawing.public}" data-i18n="public">Públic</span>
+          <span class="visibility-badge is-private" th:unless="${drawing.public}" data-i18n="notPublic">No és públic</span>
           <span
-            >Figures: <strong th:text="${#lists.size(drawing.figures)}"></strong
+            ><span data-i18n="figureCount">Figures:</span> <strong th:text="${#lists.size(drawing.figures)}"></strong
           ></span>
-          <span>Created: <span th:text="${drawing.createdAt}"></span></span>
-          <span>Updated: <span th:text="${drawing.updatedAt}"></span></span>
+          <span><span data-i18n="created">Creat:</span> <span th:text="${drawing.createdAt}"></span></span>
+          <span><span data-i18n="updated">Actualitzat:</span> <span th:text="${drawing.updatedAt}"></span></span>
           <div class="drawing-actions">
-            <a class="button" th:href="@{/drawings/editor(id=${drawing.id})}">View</a>
+            <a class="button" th:href="@{/drawings/editor(id=${drawing.id})}" data-i18n="view">Mostra</a>
             <form th:action="@{/drawings/copy}" method="post">
               <input type="hidden" name="id" th:value="${drawing.id}" />
-              <button type="submit">Make a copy</button>
+              <button type="submit" data-i18n="makeCopy">Fes-ne una còpia</button>
             </form>
           </div>
         </li>

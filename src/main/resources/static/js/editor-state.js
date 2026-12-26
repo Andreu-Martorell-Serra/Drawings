@@ -69,6 +69,7 @@ const redoStack = [];
 
 let saveInProgress = false;
 let saveRequested = false;
+let lastSavedState = null;
 
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");

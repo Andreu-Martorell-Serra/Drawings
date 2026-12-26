@@ -176,7 +176,7 @@ function applyImportedData(data) {
   applyViewTransform();
   refreshEditorAndSave();
 
-  setSaveStatus(byId("saveStatus"), "Imported!");
+  setSaveStatus(byId("saveStatus"), window.drawingsI18n?.t("imported") || "Imported!");
 }
 
 function extractImportedFigures(data) {
@@ -222,7 +222,7 @@ function applyImportedDimension(property, value, input) {
 
 function importJSON(file) {
   if (file.size > MAX_IMPORT_FILE_BYTES) {
-    alert("Could not import JSON: the file is larger than 20 MB.");
+    alert(window.drawingsI18n?.t("importTooLarge") || "Could not import JSON: the file is larger than 20 MB.");
     return;
   }
 
@@ -232,10 +232,10 @@ function importJSON(file) {
     try {
       applyImportedData(JSON.parse(String(reader.result)));
     } catch (error) {
-      alert("Could not import JSON: " + error.message);
+      alert(window.drawingsI18n?.t("importFailed", { message: error.message }) || `Could not import JSON: ${error.message}`);
     }
   };
 
-  reader.onerror = () => alert("Could not read the file.");
+  reader.onerror = () => alert(window.drawingsI18n?.t("fileReadFailed") || "Could not read the file.");
   reader.readAsText(file);
 }

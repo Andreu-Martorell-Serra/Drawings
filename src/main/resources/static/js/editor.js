@@ -12,6 +12,7 @@ function initialiseEditor() {
   bindEditorEvents();
   bindKeyboardShortcuts();
 
+  lastSavedState = getCurrentState();
   window.addEventListener("popstate", () => window.location.reload());
 
   redraw();

@@ -37,11 +37,14 @@ function announceSelection() {
   }
 
   if (selectedFigures.length === 0) {
-    status.textContent = "No figures selected.";
+    status.textContent = window.drawingsI18n?.t("noFiguresSelected") || "No figures selected.";
     return;
   }
 
   const names = selectedFigures.map((figure) => figure.name).join(", ");
-  const noun = selectedFigures.length === 1 ? "figure" : "figures";
-  status.textContent = `${selectedFigures.length} ${noun} selected: ${names}`;
+  const key = selectedFigures.length === 1 ? "oneFigureSelected" : "manyFiguresSelected";
+  status.textContent = window.drawingsI18n?.t(key, {
+    count: selectedFigures.length,
+    names,
+  }) || `${selectedFigures.length} figures selected: ${names}`;
 }

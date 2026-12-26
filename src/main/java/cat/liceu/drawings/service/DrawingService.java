@@ -1,6 +1,7 @@
 package cat.liceu.drawings.service;
 
 import cat.liceu.drawings.dto.DrawingShareDTO;
+import cat.liceu.drawings.exception.DrawingConflictException;
 import cat.liceu.drawings.exception.DrawingException;
 import cat.liceu.drawings.models.Drawing;
 import cat.liceu.drawings.models.DrawingLimits;
@@ -91,6 +92,18 @@ public class DrawingService {
     }
 
     @Transactional(readOnly = true)
+    public Drawing getCurrentDrawingById(String id, String username) {
+        if (!accessService.canRead(id, username)) {
+            return null;
+        }
+        Drawing requested = drawingRepo.findById(id);
+        if (requested == null) {
+            return null;
+        }
+        return withFigures(drawingRepo.findLatestByParentId(requested.getParentId()));
+    }
+
+    @Transactional(readOnly = true)
     public boolean canEdit(String id, String username) {
         return accessService.canWrite(id, username);
     }
@@ -175,10 +188,11 @@ public class DrawingService {
     private Drawing createVersion(String id, String name, String username, List<GeometricFigure> figures,
                                   int width, int height, Integer expectedVersion) {
         Drawing existing = accessService.requireWritable(id, username, "This drawing cannot be edited.");
-        if (expectedVersion != null && !expectedVersion.equals(existing.getVersionNumber())) {
-            throw new DrawingException("The drawing changed in another session. Reload and retry.");
+        int currentVersion = drawingRepo.lockFamilyAndFindMaxVersion(existing.getParentId());
+        if (expectedVersion == null || expectedVersion != currentVersion) {
+            throw new DrawingConflictException("The drawing changed in another session. Reload and retry.");
         }
-        int nextVersion = drawingRepo.lockFamilyAndFindMaxVersion(existing.getParentId()) + 1;
+        int nextVersion = currentVersion + 1;
 
         return persistVersion(
                 UUID.randomUUID().toString(),

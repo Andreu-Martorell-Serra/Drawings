@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Log in</title>
+    <title data-i18n="loginTitle">Inicia sessió</title>
     <link rel="stylesheet" th:href="@{/css/auth.css}" />
     <script th:src="@{/js/i18n.js}" defer></script>
   </head>
   <body>
-    <a class="skip-link" href="#main-content">Skip to content</a>
+    <a class="skip-link" href="#main-content" data-i18n="skipContent">Ves al contingut</a>
     <main class="auth-card" id="main-content">
       <p class="auth-brand">DRAWINGS</p>
       <label>
@@ -56,7 +56,9 @@
         <button type="submit" data-i18n="logIn">Inicia sessió</button>
       </form>
 
-      <p th:if="${message}" th:text="${message}" class="auth-error" role="alert"></p>
+      <p th:if="${messageKey}" class="auth-error" role="alert" data-i18n="incorrectCredentials">
+        El nom d'usuari o la contrasenya no són correctes.
+      </p>
       <p class="auth-footer"><span data-i18n="noAccount">No tens compte?</span> <a th:href="@{/register}" data-i18n="signUp">Registra't</a></p>
     </main>
   </body>

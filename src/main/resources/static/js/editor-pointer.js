@@ -1,6 +1,12 @@
 // Pointer interactions on the canvas: select, drag, resize, draw, pan and
 // eyedropper.
 
+const activeTouchPointers = new Map();
+const suppressedTouchPointers = new Set();
+let touchPinch = null;
+let pendingTouchStart = null;
+let pendingTouchTimer = null;
+
 function hasMultiSelectModifier(event) {
   return event.shiftKey || event.ctrlKey || event.metaKey;
 }
@@ -114,8 +120,42 @@ function resizeShapeFigure(figure, original, factor) {
 }
 
 function handleCanvasPointerDown(event) {
-  preparePointerCapture(event);
+  if (event.pointerType === "touch") {
+    preparePointerCapture(event);
+    activeTouchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (activeTouchPointers.size >= 2) {
+      clearPendingTouchStart();
+      beginTouchPinch();
+      return;
+    }
 
+    pendingTouchStart = event;
+    pendingTouchTimer = window.setTimeout(() => {
+      const start = pendingTouchStart;
+      pendingTouchStart = null;
+      pendingTouchTimer = null;
+      if (!start || activeTouchPointers.size !== 1 || touchPinch) {
+        return;
+      }
+      handleSinglePointerDown(start);
+      const position = activeTouchPointers.get(start.pointerId);
+      if (position && (position.x !== start.clientX || position.y !== start.clientY)) {
+        handleCanvasPointerMove({
+          clientX: position.x,
+          clientY: position.y,
+          pointerId: start.pointerId,
+          pointerType: "touch",
+        });
+      }
+    }, 80);
+    return;
+  }
+
+  preparePointerCapture(event);
+  handleSinglePointerDown(event);
+}
+
+function handleSinglePointerDown(event) {
   if (shouldStartPan(event)) {
     beginPan(event);
     return;
@@ -296,6 +336,20 @@ function finishSelection() {
 }
 
 function handleCanvasPointerMove(event) {
+  if (event.pointerType === "touch" && activeTouchPointers.has(event.pointerId)) {
+    activeTouchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (touchPinch) {
+      updateTouchPinch();
+      return;
+    }
+    if (pendingTouchStart) {
+      return;
+    }
+    if (suppressedTouchPointers.has(event.pointerId)) {
+      return;
+    }
+  }
+
   if (isPanning && panStart) {
     updatePan(event);
     return;
@@ -348,7 +402,44 @@ function updateSelectionCursor(position) {
   canvas.style.cursor = resizeCursor(findResizeHandle(position));
 }
 
-function handleCanvasPointerUp() {
+function handleCanvasPointerUp(event) {
+  if (event.pointerType === "touch") {
+    handleTouchPointerUp(event);
+    return;
+  }
+
+  finishCanvasInteraction();
+}
+
+function handleTouchPointerUp(event) {
+  const pointerId = event.pointerId;
+  const pendingStart = pendingTouchStart;
+  const wasPendingStart = pendingStart?.pointerId === pointerId;
+  if (wasPendingStart) {
+    clearPendingTouchStart();
+    if (event.type === "pointerup" && !touchPinch && !suppressedTouchPointers.has(pointerId)) {
+      handleSinglePointerDown(pendingStart);
+    }
+  }
+
+  activeTouchPointers.delete(pointerId);
+  if (touchPinch) {
+    activeTouchPointers.forEach((position, remainingId) => {
+      suppressedTouchPointers.add(remainingId);
+    });
+    touchPinch = null;
+    resetCanvasInteraction();
+    return;
+  }
+
+  const wasSuppressed = suppressedTouchPointers.delete(pointerId);
+  if (wasSuppressed) {
+    return;
+  }
+  finishCanvasInteraction();
+}
+
+function finishCanvasInteraction() {
   try {
     if (isPanning) {
       canvas.classList.remove("panning");
@@ -367,6 +458,55 @@ function handleCanvasPointerUp() {
   } finally {
     resetCanvasInteraction();
   }
+}
+
+function clearPendingTouchStart() {
+  if (pendingTouchTimer !== null) {
+    window.clearTimeout(pendingTouchTimer);
+  }
+  pendingTouchTimer = null;
+  pendingTouchStart = null;
+}
+
+function beginTouchPinch() {
+  const [first, second] = Array.from(activeTouchPointers.values()).slice(0, 2);
+  if (!first || !second) {
+    return;
+  }
+  touchPinch = {
+    distance: Math.max(1, Math.hypot(second.x - first.x, second.y - first.y)),
+    midpoint: {
+      x: (first.x + second.x) / 2,
+      y: (first.y + second.y) / 2,
+    },
+  };
+  canvas.classList.remove("panning");
+  resetCanvasInteraction();
+}
+
+function updateTouchPinch() {
+  const [first, second] = Array.from(activeTouchPointers.values()).slice(0, 2);
+  if (!first || !second || !touchPinch) {
+    return;
+  }
+
+  const distanceBetweenPointers = Math.max(1, Math.hypot(second.x - first.x, second.y - first.y));
+  const midpoint = {
+    x: (first.x + second.x) / 2,
+    y: (first.y + second.y) / 2,
+  };
+  zoomAtCursor(
+    midpoint.x,
+    midpoint.y,
+    distanceBetweenPointers / touchPinch.distance
+  );
+  view.panX += midpoint.x - touchPinch.midpoint.x;
+  view.panY += midpoint.y - touchPinch.midpoint.y;
+  touchPinch = {
+    distance: distanceBetweenPointers,
+    midpoint,
+  };
+  applyViewTransform();
 }
 
 function resetCanvasInteraction() {

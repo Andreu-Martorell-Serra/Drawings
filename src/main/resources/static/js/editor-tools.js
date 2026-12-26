@@ -68,7 +68,7 @@ function startFreehandFigure(position) {
   addRecentColor(drawingColor());
 
   currentFreehandFigure = {
-    name: `Stroke ${figures.length + 1}`,
+    name: `${window.drawingsI18n?.t("freehandName") || "Stroke"} ${figures.length + 1}`,
     type: "FREEHAND",
     color: drawingColor(),
     x: position.x,
@@ -84,7 +84,7 @@ function addPoint(position) {
   if (!currentPointsFigure) {
     addRecentColor(drawingColor());
     currentPointsFigure = {
-      name: `Points ${figures.length + 1}`,
+      name: `${window.drawingsI18n?.t("pointsName") || "Points"} ${figures.length + 1}`,
       type: "POINTS",
       color: drawingColor(),
       x: position.x,
@@ -102,7 +102,7 @@ function addPoint(position) {
 function addShape(position) {
   addRecentColor(drawingColor());
   figures.push({
-    name: `${capitalise(currentType)} ${figures.length + 1}`,
+    name: `${window.drawingsI18n?.t(currentType.toLowerCase()) || capitalise(currentType)} ${figures.length + 1}`,
     type: currentType,
     color: drawingColor(),
     x: position.x,

@@ -63,6 +63,23 @@ public class DrawingRepoImpl implements DrawingRepo {
     }
 
     @Override
+    public Drawing findLatestByParentId(String parentId) {
+        if (parentId == null) {
+            return null;
+        }
+        return firstOrNull(jdbcTemplate.query(
+                """
+                SELECT * FROM drawings
+                WHERE parent_id = ?
+                ORDER BY version_number DESC
+                LIMIT 1
+                """,
+                (resultSet, rowNumber) -> mapDrawing(resultSet),
+                parentId
+        ));
+    }
+
+    @Override
     public int setVisibility(String id, String ownerUsername, boolean isPublic) {
         return updateDrawingFamily(id, ownerUsername, "UPDATE drawings SET is_public = ?", isPublic);
     }
@@ -195,7 +212,14 @@ public class DrawingRepoImpl implements DrawingRepo {
                 parentId
         );
         Integer maximum = jdbcTemplate.queryForObject(
-                "SELECT MAX(version_number) FROM drawings WHERE parent_id = ?",
+                """
+                SELECT version_number
+                FROM drawings
+                WHERE parent_id = ?
+                ORDER BY version_number DESC
+                LIMIT 1
+                FOR UPDATE
+                """,
                 Integer.class,
                 parentId
         );

@@ -18,6 +18,7 @@ function bindFormEvents() {
   bindDrawingNameInput();
   bindHistoryButtons();
   bindZoomButtons();
+  bindClick("btnReloadRemote", reloadRemoteDrawing);
   bindToolButtons();
   bindFileButtons();
   bindDimensionInput(inputCanvasWidth, "width");
@@ -151,7 +152,9 @@ function clearAllFigures() {
   if (figures.length === 0) {
     return;
   }
-  if (!window.confirm("Clear all figures? This action can be undone with Ctrl+Z.")) {
+  const confirmText = window.drawingsI18n?.t("clearAllConfirm")
+    || "Clear all figures? This action can be undone with Ctrl+Z.";
+  if (!window.confirm(confirmText)) {
     return;
   }
   deleteFigures(figures.slice());

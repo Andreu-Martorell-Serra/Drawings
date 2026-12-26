@@ -44,7 +44,7 @@ public class LoginController {
                 registerForm.getPassword()
         );
         if (!registered) {
-            model.addAttribute("message", "This username is already taken.");
+            model.addAttribute("messageKey", "usernameTaken");
             return "register";
         }
 
@@ -75,7 +75,7 @@ public class LoginController {
 
         String username = loginForm.getUsername();
         if (!loginService.authenticate(username, loginForm.getPassword())) {
-            model.addAttribute("message", "Incorrect username or password.");
+            model.addAttribute("messageKey", "incorrectCredentials");
             return "login";
         }
 

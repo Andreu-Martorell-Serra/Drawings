@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Registra't</title>
+    <title data-i18n="registerTitle">Crea un compte</title>
     <link rel="stylesheet" th:href="@{/css/auth.css}" />
     <script th:src="@{/js/i18n.js}" defer></script>
   </head>
   <body>
-    <a class="skip-link" href="#main-content">Skip to content</a>
+    <a class="skip-link" href="#main-content" data-i18n="skipContent">Ves al contingut</a>
     <main class="auth-card" id="main-content">
       <p class="auth-brand">DRAWINGS</p>
       <label>
@@ -23,7 +23,7 @@
 
       <form th:action="@{/register}" method="post" th:object="${registerForm}">
         <div class="auth-field">
-          <label for="name">Name</label>
+          <label for="name" data-i18n="name">Nom</label>
           <input type="text" th:field="*{name}" autocomplete="name" required
                  th:attr="aria-invalid=${#fields.hasErrors('name')},aria-describedby=${#fields.hasErrors('name') ? 'name-error' : null}" />
           <span
@@ -36,7 +36,7 @@
         </div>
 
         <div class="auth-field">
-          <label for="username">Username</label>
+          <label for="username" data-i18n="username">Nom d'usuari</label>
           <input type="text" th:field="*{username}" autocomplete="username" required
                  th:attr="aria-invalid=${#fields.hasErrors('username')},aria-describedby=${#fields.hasErrors('username') ? 'username-error' : null}" />
           <span
@@ -49,7 +49,7 @@
         </div>
 
         <div class="auth-field">
-          <label for="password">Password</label>
+          <label for="password" data-i18n="password">Contrasenya</label>
           <input
             type="password"
             th:field="*{password}"
@@ -66,11 +66,13 @@
           ></span>
         </div>
 
-        <button type="submit">Sign up</button>
+        <button type="submit" data-i18n="signUp">Registra't</button>
       </form>
 
-      <p th:if="${message}" th:text="${message}" class="auth-error" role="alert"></p>
-      <p class="auth-footer">Already have an account? <a th:href="@{/login}">Log in</a></p>
+      <p th:if="${messageKey}" class="auth-error" role="alert" data-i18n="usernameTaken">
+        Aquest nom d'usuari ja està ocupat.
+      </p>
+      <p class="auth-footer"><span data-i18n="alreadyAccount">Ja tens compte?</span> <a th:href="@{/login}" data-i18n="logInLink">Inicia sessió</a></p>
     </main>
   </body>
 </html>

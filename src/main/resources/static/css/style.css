@@ -203,6 +203,55 @@ header p {
   white-space: nowrap;
 }
 
+.live-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 9px;
+  border: 1px solid #bbf7d0;
+  border-radius: 999px;
+  background: #f0fdf4;
+  color: #166534;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #16a34a;
+  box-shadow: 0 0 0 3px rgb(22 163 74 / 15%);
+}
+
+.live-indicator[data-state="connecting"],
+.live-indicator[data-state="reconnecting"] {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.live-indicator[data-state="connecting"] .live-dot,
+.live-indicator[data-state="reconnecting"] .live-dot {
+  background: #d97706;
+  box-shadow: 0 0 0 3px rgb(217 119 6 / 15%);
+}
+
+.live-indicator[data-state="offline"],
+.live-indicator[data-state="notSaved"] {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+}
+
+.live-indicator[data-state="offline"] .live-dot,
+.live-indicator[data-state="notSaved"] .live-dot {
+  background: #64748b;
+  box-shadow: 0 0 0 3px rgb(100 116 139 / 15%);
+}
+
 #saveStatus:empty {
   visibility: hidden;
 }

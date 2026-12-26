@@ -9,6 +9,8 @@ public interface DrawingRepo {
 
     Drawing findById(String id);
 
+    Drawing findLatestByParentId(String parentId);
+
     int setVisibility(String id, String ownerUsername, boolean isPublic);
 
     int copy(String sourceId, String newId, String newOwnerUsername, String newName);

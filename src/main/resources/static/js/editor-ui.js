@@ -49,8 +49,9 @@ function renderRecentColors() {
     swatch.type = "button";
     swatch.className = "recent-color";
     swatch.style.backgroundColor = color;
-    swatch.title = `Recent color ${index + 1}: ${color}`;
-    swatch.setAttribute("aria-label", `Use color ${color}`);
+    swatch.title = window.drawingsI18n?.t("recentColorTitle", { index: index + 1, color })
+      || `Recent color ${index + 1}: ${color}`;
+    swatch.setAttribute("aria-label", window.drawingsI18n?.t("useColor", { color }) || `Use color ${color}`);
     swatch.addEventListener("click", () => applyColor(color));
     container.appendChild(swatch);
   });
@@ -80,16 +81,27 @@ function configurePanelToggle(buttonId, panelId) {
     return;
   }
 
-  const label = button.dataset.panelLabel || button.textContent.trim();
+  const labelKey = button.dataset.panelI18n;
+  const translate = (key) => window.drawingsI18n?.t(key) || key;
   const updateToggle = (isHidden) => {
-    button.textContent = `${label}: ${isHidden ? "hidden" : "visible"}`;
+    const label = translate(labelKey || button.textContent.trim());
+    button.textContent = `${label}: ${translate(isHidden ? "hidden" : "visible")}`;
     button.setAttribute("aria-expanded", String(!isHidden));
     button.setAttribute("aria-pressed", String(!isHidden));
     button.classList.toggle("panel-toggle-hidden", isHidden);
   };
 
-  updateToggle(panel.classList.contains("panel-hidden"));
+  const refreshToggle = () => updateToggle(panel.classList.contains("panel-hidden"));
+  refreshToggle();
+  document.addEventListener("drawings-language-changed", refreshToggle);
   button.addEventListener("click", () => {
-    updateToggle(panel.classList.toggle("panel-hidden"));
+    panel.classList.toggle("panel-hidden");
+    refreshToggle();
   });
 }
+
+document.addEventListener("drawings-language-changed", () => {
+  renderRecentColors();
+  renderFigureList();
+  announceSelection();
+});

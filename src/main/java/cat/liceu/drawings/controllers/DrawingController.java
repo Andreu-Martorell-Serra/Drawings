@@ -1,6 +1,7 @@
 package cat.liceu.drawings.controllers;
 
 import cat.liceu.drawings.dto.DrawingDTO;
+import cat.liceu.drawings.exception.DrawingConflictException;
 import cat.liceu.drawings.exception.DrawingException;
 import cat.liceu.drawings.models.Drawing;
 import cat.liceu.drawings.service.DrawingService;
@@ -50,17 +51,18 @@ public class DrawingController {
     @GetMapping(path = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter events(@RequestParam String id, HttpSession session) {
         String username = sessionUser.require(session);
-        if (drawingService.getDrawingById(id, username) == null) {
+        Drawing drawing = drawingService.getDrawingById(id, username);
+        if (drawing == null) {
             throw new DrawingException("You do not have access to this drawing.");
         }
-        return drawingEvents.subscribe(id);
+        return drawingEvents.subscribe(drawing.getParentId());
     }
 
     @GetMapping("/data")
     @ResponseBody
     public Drawing data(@RequestParam String id, HttpSession session) {
         String username = sessionUser.require(session);
-        Drawing drawing = drawingService.getDrawingById(id, username);
+        Drawing drawing = drawingService.getCurrentDrawingById(id, username);
         if (drawing == null) {
             throw new DrawingException("You do not have access to this drawing.");
         }
@@ -111,7 +113,7 @@ public class DrawingController {
                 request.getHeight(),
                 request.getExpectedVersion()
         );
-        drawingEvents.publish(saved.getId());
+        drawingEvents.publish(saved.getParentId(), saved.getVersionNumber());
         return saved;
     }
 
@@ -182,6 +184,13 @@ public class DrawingController {
     @ResponseBody
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Map<String, String> handleDrawingException(DrawingException exception) {
+        return Map.of("error", exception.getMessage());
+    }
+
+    @ExceptionHandler(DrawingConflictException.class)
+    @ResponseBody
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public Map<String, String> handleDrawingConflict(DrawingConflictException exception) {
         return Map.of("error", exception.getMessage());
     }
 

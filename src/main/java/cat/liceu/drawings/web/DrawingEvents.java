@@ -1,6 +1,7 @@
 package cat.liceu.drawings.web;
 
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
@@ -14,39 +15,51 @@ public class DrawingEvents {
 
     public SseEmitter subscribe(String drawingId) {
         SseEmitter emitter = new SseEmitter(0L);
-        emitters.computeIfAbsent(drawingId, key -> ConcurrentHashMap.newKeySet()).add(emitter);
+        emitters.compute(drawingId, (key, clients) -> {
+            Set<SseEmitter> subscribers = clients == null ? ConcurrentHashMap.newKeySet() : clients;
+            subscribers.add(emitter);
+            return subscribers;
+        });
         emitter.onCompletion(() -> remove(drawingId, emitter));
         emitter.onTimeout(() -> remove(drawingId, emitter));
         emitter.onError(error -> remove(drawingId, emitter));
         try {
             emitter.send(SseEmitter.event().name("connected").data("ok"));
-        } catch (IOException | IllegalStateException ignored) {
+        } catch (IOException | IllegalStateException exception) {
             remove(drawingId, emitter);
         }
         return emitter;
     }
 
-    public void publish(String drawingId) {
+    public void publish(String drawingId, int versionNumber) {
         Set<SseEmitter> clients = emitters.get(drawingId);
         if (clients == null) {
             return;
         }
         for (SseEmitter emitter : clients) {
             try {
-                emitter.send(SseEmitter.event().name("drawing-updated").data("updated"));
-            } catch (Exception exception) {
+                emitter.send(SseEmitter.event().name("drawing-updated").data(versionNumber));
+            } catch (IOException | IllegalStateException exception) {
                 remove(drawingId, emitter);
             }
         }
     }
 
-    private void remove(String drawingId, SseEmitter emitter) {
-        Set<SseEmitter> clients = emitters.get(drawingId);
-        if (clients != null) {
-            clients.remove(emitter);
-            if (clients.isEmpty()) {
-                emitters.remove(drawingId, clients);
+    @Scheduled(fixedRate = 15_000)
+    public void heartbeat() {
+        emitters.forEach((drawingId, clients) -> clients.forEach(emitter -> {
+            try {
+                emitter.send(SseEmitter.event().comment("keepalive"));
+            } catch (IOException | IllegalStateException exception) {
+                remove(drawingId, emitter);
             }
-        }
+        }));
+    }
+
+    private void remove(String drawingId, SseEmitter emitter) {
+        emitters.computeIfPresent(drawingId, (key, clients) -> {
+            clients.remove(emitter);
+            return clients.isEmpty() ? null : clients;
+        });
     }
 }

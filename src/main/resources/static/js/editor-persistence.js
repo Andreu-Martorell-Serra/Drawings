@@ -43,24 +43,42 @@ async function saveDrawing() {
 async function saveCurrentDrawing() {
   const saveStatus = byId("saveStatus");
   const { dto, isNew } = getDrawingData();
-  setSaveStatus(saveStatus, "Saving...");
+  const submittedState = JSON.stringify({
+    figures: dto.figures,
+    width: dto.width,
+    height: dto.height,
+    name: dto.name,
+  });
+  setSaveStatus(saveStatus, window.drawingsI18n?.t("saving") || "Saving...");
 
   let response;
   try {
     response = await requestSave(dto);
   } catch (error) {
     console.error("Could not save the drawing.", error);
-    setSaveStatus(saveStatus, "Connection error while saving.");
+    setSaveStatus(saveStatus, window.drawingsI18n?.t("connectionError") || "Connection error while saving.");
     return false;
   }
 
   if (!response.ok) {
-    let message = "Error saving.";
-    try {
-      const errorBody = await response.json();
-      if (errorBody?.error) message = errorBody.error;
-    } catch {}
+    let message = window.drawingsI18n?.t("saveError") || "Error saving.";
+    if (response.status === 409) {
+      message = window.drawingsI18n?.t("figureConflict") || message;
+    }
+    if (response.status !== 409) {
+      try {
+        const errorBody = await response.json();
+        if (errorBody?.error) {
+          message = errorBody.error;
+        }
+      } catch (error) {
+        console.warn("The server did not return a JSON save error.", error);
+      }
+    }
     setSaveStatus(saveStatus, message);
+    if (response.status === 409) {
+      await refreshDrawingFromServer();
+    }
     return false;
   }
 
@@ -69,17 +87,17 @@ async function saveCurrentDrawing() {
     savedDrawing = await response.json();
   } catch (error) {
     console.error("The save response is invalid.", error);
-    setSaveStatus(saveStatus, "Invalid server response.");
+    setSaveStatus(saveStatus, window.drawingsI18n?.t("invalidServerResponse") || "Invalid server response.");
     return false;
   }
 
   if (!savedDrawing?.id) {
     console.error("The save response does not include the drawing ID.");
-    setSaveStatus(saveStatus, "Could not confirm save.");
+    setSaveStatus(saveStatus, window.drawingsI18n?.t("saveUnconfirmed") || "Could not confirm save.");
     return false;
   }
 
-  finishSave(savedDrawing, isNew, saveStatus);
+  finishSave(savedDrawing, isNew, saveStatus, submittedState);
   return true;
 }
 
@@ -101,19 +119,30 @@ function requestSave(dto) {
   });
 }
 
-function finishSave(savedDrawing, isNew, saveStatus) {
+function finishSave(savedDrawing, isNew, saveStatus, submittedState) {
   addVersionToHistory(savedDrawing);
   inputDrawingId.value = savedDrawing.id;
   inputExpectedVersion.value = savedDrawing.versionNumber || "";
+  lastSavedState = submittedState;
   if (!inputName.value) {
     inputName.value = savedDrawing.name;
   }
-  setSaveStatus(saveStatus, "Saved!");
+  setSaveStatus(saveStatus, window.drawingsI18n?.t("saved") || "Saved!");
 
   if (isNew) {
     window.history.pushState({}, "", "/drawings/editor?id=" + savedDrawing.id);
   }
   startDrawingRealtime();
+  if (pendingRemoteDrawing && pendingRemoteDrawing.versionNumber > savedDrawing.versionNumber
+      && !hasUnsavedLocalChanges()) {
+    applyRemoteDrawing(pendingRemoteDrawing);
+  } else if (pendingRemoteDrawing && pendingRemoteDrawing.versionNumber <= savedDrawing.versionNumber) {
+    pendingRemoteDrawing = null;
+    const reloadButton = byId("btnReloadRemote");
+    if (reloadButton) {
+      reloadButton.hidden = true;
+    }
+  }
 }
 
 function setSaveStatus(statusElement, message) {
@@ -167,14 +196,15 @@ function createVersionItem(drawing) {
 
 function formatVersionDate(updatedAt) {
   if (!updatedAt) {
-    return "Now";
+    return window.drawingsI18n?.t("now") || "Now";
   }
 
   const date = new Date(updatedAt);
   if (Number.isNaN(date.getTime())) {
     return updatedAt;
   }
-  return new Intl.DateTimeFormat("en-US", {
+  const locale = window.drawingsI18n?.getLanguage() === "ca" ? "ca-ES" : "en-US";
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: "short",
     timeStyle: "short",
   }).format(date);

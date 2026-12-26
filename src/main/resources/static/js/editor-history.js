@@ -9,6 +9,10 @@ function getCurrentState() {
   });
 }
 
+function hasUnsavedLocalChanges() {
+  return Boolean(form && lastSavedState !== null && getCurrentState() !== lastSavedState);
+}
+
 function recordStep(stateJson) {
   undoStack.push(stateJson);
   redoStack.length = 0;
